@@ -1,0 +1,7 @@
+model_name,model_type,encoding,qubits,num_features,layers,trainable_params,circuit_depth,two_qubit_gates,train_time_sec,seed,val_f1,test_acc,test_f1,test_roc_auc
+quantum_dense_angle,quantum,dense_angle,6,11,2,38,17,12,28.8313,42,0.6056,0.692,0.6129,0.7365
+quantum_dense_angle,quantum,dense_angle,6,11,2,38,17,12,30.0005,100,0.5962,0.69,0.6002,0.731
+quantum_dense_angle,quantum,dense_angle,6,11,2,38,17,12,28.7092,2026,0.5407,0.68,0.5589,0.7338
+quantum_dense_angle,quantum,dense_angle,6,11,3,56,22,18,40.0961,42,0.6474,0.694,0.6034,0.7605
+quantum_dense_angle,quantum,dense_angle,6,11,3,56,22,18,40.1599,100,0.6087,0.712,0.6597,0.7714
+quantum_dense_angle,quantum,dense_angle,6,11,3,56,22,18,39.7617,2026,0.6651,0.702,0.6098,0.7364

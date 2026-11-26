@@ -1,0 +1,10 @@
+model_name,model_type,encoding,qubits,num_features,layers,trainable_params,circuit_depth,two_qubit_gates,train_time_sec,seed,val_f1,test_acc,test_f1,test_roc_auc
+quantum_amplitude,quantum,amplitude,4,11,2,26,60,36,10.4192,42,0.4581,0.592,0.4825,0.5071
+quantum_amplitude,quantum,amplitude,4,11,2,26,60,36,10.0707,100,0.4555,0.592,0.4801,0.5016
+quantum_amplitude,quantum,amplitude,4,11,2,26,60,36,10.2021,2026,0.4857,0.576,0.4809,0.5114
+quantum_amplitude,quantum,amplitude,4,11,3,38,67,40,14.0138,42,0.587,0.682,0.6221,0.7418
+quantum_amplitude,quantum,amplitude,4,11,3,38,67,40,13.9675,100,0.5873,0.674,0.6017,0.7499
+quantum_amplitude,quantum,amplitude,4,11,3,38,67,40,13.9782,2026,0.5739,0.676,0.6,0.7107
+quantum_amplitude,quantum,amplitude,4,11,4,50,73,44,18.0183,42,0.6006,0.69,0.6197,0.7449
+quantum_amplitude,quantum,amplitude,4,11,4,50,73,44,19.3038,100,0.6193,0.672,0.5967,0.7073
+quantum_amplitude,quantum,amplitude,4,11,4,50,73,44,18.7878,2026,0.5926,0.674,0.6034,0.7443

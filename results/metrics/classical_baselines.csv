@@ -1,0 +1,13 @@
+model_name,model_type,encoding,qubits,num_features,layers,trainable_params,circuit_depth,two_qubit_gates,train_time_sec,seed,val_f1,test_acc,test_f1,test_roc_auc
+logistic_regression,classical,none,0,11,0,12,0,0,0.0055,42,0.8046,0.81,0.7931,0.8857
+logistic_regression,classical,none,0,11,0,12,0,0,0.0043,100,0.8046,0.81,0.7931,0.8857
+logistic_regression,classical,none,0,11,0,12,0,0,0.004,2026,0.8046,0.81,0.7931,0.8857
+rbf_svm,classical,rbf_kernel,0,11,0,360,0,0,0.2175,42,0.9424,0.918,0.9118,0.9776
+rbf_svm,classical,rbf_kernel,0,11,0,360,0,0,0.1844,100,0.9424,0.916,0.9095,0.9776
+rbf_svm,classical,rbf_kernel,0,11,0,360,0,0,0.1935,2026,0.9424,0.918,0.9118,0.9776
+random_forest,classical,none,0,11,0,18720,0,0,0.2876,42,0.8629,0.892,0.879,0.9671
+random_forest,classical,none,0,11,0,18718,0,0,0.2763,100,0.8476,0.888,0.8752,0.9693
+random_forest,classical,none,0,11,0,18078,0,0,0.2994,2026,0.8677,0.894,0.881,0.9667
+param_matched_mlp,classical,none,0,11,2,40,0,0,4.4364,42,0.8366,0.854,0.8406,0.9144
+param_matched_mlp,classical,none,0,11,2,40,0,0,4.6712,100,0.8333,0.862,0.8489,0.9168
+param_matched_mlp,classical,none,0,11,2,40,0,0,4.6288,2026,0.8481,0.822,0.8071,0.9038
