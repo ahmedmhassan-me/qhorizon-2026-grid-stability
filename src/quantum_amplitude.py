@@ -67,7 +67,7 @@ def run(seed,layers,Xtr,ytr,Xva,yva,Xte,yte,epochs=25,batch=64,lr=.02):
     spec=qml.specs(decomposed,level="device")(Xva[:1],weights)
     depth,cnot=extract_specs(spec)
     print(f"[Amplitude] decomposed L={layers}: depth={depth}, two_qubit_gates={cnot}")
-    fig,_=qml.draw_mpl(circuit)(torch.zeros(11,dtype=torch.float32),weights)
+    fig,_=qml.draw_mpl(circuit)(torch.zeros(8,dtype=torch.float32),weights)
     fig.savefig(f"{FIG_DIR}/circuit_{name}.png",dpi=300,bbox_inches="tight");plt.close(fig)
     return {"model_name":name,"model_type":"quantum","encoding":"amplitude","qubits":4,"num_features":8,"layers":layers,"trainable_params":weights.numel()+2,"circuit_depth":depth,"two_qubit_gates":cnot,"train_time_sec":round(elapsed,4),"seed":seed,"val_f1":round(best,4),"test_acc":round(accuracy_score(yte,preds),4),"test_f1":round(f1_score(yte,preds,average="macro"),4),"test_roc_auc":round(roc_auc_score(yte,tp),4)}
 

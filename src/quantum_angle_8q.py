@@ -24,7 +24,7 @@ def specs(v):
             name=getattr(op,"name",str(op));nw=getattr(op,"num_wires",None)
             if nw==2 or name in {"CNOT","CZ","SWAP","Toffoli"}:n+=int(c)
     return int(getattr(r,"depth",0)),n
-def run(seed,l,Xtr,ytr,Xva,yva,Xte,yte,epochs=20,batch=32,lr=.02):
+def run(seed,l,Xtr,ytr,Xva,yva,Xte,yte,epochs=25,batch=64,lr=.02):
     seed_all(seed);dev=qml.device("default.qubit",wires=8)
     w=torch.nn.Parameter(torch.randn((l,8,3),dtype=torch.float32)*.1)
     scale=torch.nn.Parameter(torch.tensor(2.0,dtype=torch.float32))

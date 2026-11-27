@@ -54,7 +54,7 @@ def extract_specs(spec):
     return int(depth), int(gate_count)
 
 
-def train_one(seed, X_train, y_train, X_val, y_val, X_test, y_test, layers, epochs=30, batch_size=64, lr=0.02):
+def train_one(seed, X_train, y_train, X_val, y_val, X_test, y_test, layers, epochs=25, batch_size=64, lr=0.02):
     set_seed(seed)
     dev = qml.device("default.qubit", wires=6)
     weight_shape = qml.StronglyEntanglingLayers.shape(n_layers=layers, n_wires=6)
@@ -111,7 +111,7 @@ def train_one(seed, X_train, y_train, X_val, y_val, X_test, y_test, layers, epoc
     model_name = "quantum_dense_angle"
     np.save(os.path.join(PRED_DIR, f"{model_name}_L{layers}_seed{seed}.npy"), test_probs.astype(np.float64))
 
-    dummy = torch.zeros(1, 11, dtype=torch.float32)
+    dummy = torch.zeros(1, 8, dtype=torch.float32)
     decomposed_circuit = qml.transforms.decompose(
         circuit,
         gate_set={"RX", "RY", "RZ", "CNOT"},

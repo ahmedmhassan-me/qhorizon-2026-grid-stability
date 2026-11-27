@@ -55,9 +55,9 @@ def run(seed,l,Xtr,ytr,Xva,yva,Xte,yte,epochs=25,batch=64,lr=.02):
     pred=(tp>=.5).astype(int);name="quantum_reuploading"
     np.save(f"{PRED_DIR}/{name}_L{l}_seed{seed}.npy",tp.astype(np.float64))
     decomposed=qml.transforms.decompose(circuit,gate_set={"RX","RY","RZ","CNOT"})
-    depth,cnot=specs(qml.specs(decomposed,level="device")(torch.zeros(1,11,dtype=torch.float32),w))
+    depth,cnot=specs(qml.specs(decomposed,level="device")(torch.zeros(1,8,dtype=torch.float32),w))
     print(f"[Reuploading] decomposed L={l}: depth={depth}, two_qubit_gates={cnot}")
-    fig,_=qml.draw_mpl(circuit)(torch.zeros(11,dtype=torch.float32),w);fig.savefig(f"{FIG_DIR}/circuit_{name}.png",dpi=300,bbox_inches="tight");plt.close(fig)
+    fig,_=qml.draw_mpl(circuit)(torch.zeros(8,dtype=torch.float32),w);fig.savefig(f"{FIG_DIR}/circuit_{name}.png",dpi=300,bbox_inches="tight");plt.close(fig)
     return {"model_name":name,"model_type":"quantum","encoding":"angle_reuploading","qubits":4,"num_features":8,"layers":l,"trainable_params":w.numel()+2,"circuit_depth":depth,"two_qubit_gates":cnot,"train_time_sec":round(elapsed,4),"seed":seed,"val_f1":round(best,4),"test_acc":round(accuracy_score(yte,pred),4),"test_f1":round(f1_score(yte,pred,average="macro"),4),"test_roc_auc":round(roc_auc_score(yte,tp),4)}
 def main():
     os.makedirs(PRED_DIR,exist_ok=True);os.makedirs("results/metrics",exist_ok=True);os.makedirs(FIG_DIR,exist_ok=True)

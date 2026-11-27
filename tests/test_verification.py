@@ -170,6 +170,21 @@ class TestQHorizonSubmission(unittest.TestCase):
             self.assertAlmostEqual(f1, float(row["test_f1"]), places=4, msg=f"F1 mismatch on {pred_path.name}")
             self.assertAlmostEqual(auc, float(row["test_roc_auc"]), places=4, msg=f"AUC mismatch on {pred_path.name}")
 
+    def test_quantum_training_protocol_is_uniform(self):
+        quantum_sources = [
+            "src/quantum_dense_angle.py",
+            "src/quantum_amplitude.py",
+            "src/quantum_reuploading.py",
+            "src/quantum_angle_8q.py",
+        ]
+        for relative_path in quantum_sources:
+            text = (REPO_ROOT / relative_path).read_text(encoding="utf-8")
+            self.assertIn("epochs=25", text, f"{relative_path} must use 25 epochs")
+            self.assertTrue(
+                "batch=64" in text or "batch_size=64" in text,
+                f"{relative_path} must use batch size 64",
+            )
+
     def test_reproduce_notebook_has_saved_outputs(self):
         with open(NOTEBOOK_PATH, encoding="utf-8") as f:
             nb = json.load(f)

@@ -28,9 +28,11 @@ The optimizer, learning rate, batch size, and epoch limits are fixed before test
 
 Validation selection cost (one grid-search pass): logistic regression 0.12 s, RBF-SVM 11.82 s, random forest 9.56 s, MLP 0 s. Seed-level fit time is the table runtime; selection cost is not repeated across seeds.
 
-Three-seed uncertainty: random forest Macro F1 is 86.16% +/- 0.59 percentage points; RBF-SVM 85.48% +/- 0.12; 8-qubit angle 76.71% +/- 1.43; dense angle 73.94% +/- 2.17. The remaining models have seed-standard deviations reported in the summary table. These three-sample standard deviations describe repeatability within this setup, not population confidence intervals.
+All quantum architectures now use the same 25 training epochs and batch size 64 for a fairer optimization protocol. Candidate depth test metrics are descriptive artifacts; depth selection is determined only from mean validation Macro F1.
 
-Quantum search cost is the sum of all seed-level training time across every candidate depth: amplitude 296.58 s, dense angle 350.08 s, re-uploading 419.75 s, and 8-qubit angle 629.23 s. This full search cost is reported separately from selected-depth seed-fit time in the results table.
+Three-seed uncertainty: random forest Macro F1 is 86.16% +/- 0.59 percentage points; RBF-SVM 85.48% +/- 0.12; 8-qubit angle 75.94% +/- 2.64; dense angle 73.07% +/- 1.62. The remaining models have seed-standard deviations reported in the summary table. These three-sample standard deviations describe repeatability within this setup, not population confidence intervals.
+
+Quantum search cost is the sum of all seed-level training time across every candidate depth: amplitude 306.91 s, dense angle 329.49 s, re-uploading 504.12 s, and 8-qubit angle 539.66 s. This full search cost is reported separately from selected-depth seed-fit time in the results table.
 
 ## 3. Fair Comparison and Results
 
@@ -38,20 +40,20 @@ The same frozen train/validation/test partitions, three seeds, and eight trainin
 
 | Model | Accuracy | Macro F1 | ROC-AUC | Train time |
 |---|---:|---:|---:|---:|
-| RBF-SVM | 86.67% +/- 0.12 | 85.48% +/- 0.12 | 94.99% | 0.60 s |
-| Random forest | 87.47% +/- 0.50 | 86.16% +/- 0.59 | 94.78% +/- 0.10 | 0.92 s |
-| 31-param MLP | 82.33% +/- 1.33 | 80.92% +/- 1.16 | 89.61% +/- 0.41 | 11.58 s |
-| 8-qubit angle (L=3) | 78.67% +/- 1.29 | 76.71% +/- 1.43 | 87.34% +/- 1.99 | 125.24 s |
+| RBF-SVM | 86.67% +/- 0.12 | 85.48% +/- 0.12 | 94.99% | 0.58 s |
+| Random forest | 87.47% +/- 0.50 | 86.16% +/- 0.59 | 94.78% +/- 0.10 | 0.89 s |
+| 31-param MLP | 82.33% +/- 1.33 | 80.92% +/- 1.16 | 89.61% +/- 0.41 | 10.95 s |
+| 8-qubit angle (L=3) | 77.93% +/- 2.84 | 75.94% +/- 2.64 | 86.08% +/- 3.56 | 109.28 s |
 | Logistic regression | 79.00% +/- 0.00 | 77.13% +/- 0.00 | 87.41% | 0.01 s |
-| Dense angle (L=3) | 76.87% +/- 1.68 | 73.94% +/- 2.17 | 84.09% +/- 1.42 | 67.96 s |
-| Re-uploading (L=2) | 65.40% +/- 0.72 | 57.54% +/- 0.95 | 69.54% +/- 0.39 | 31.16 s |
-| Amplitude (L=3) | 65.53% +/- 0.83 | 57.21% +/- 1.58 | 68.21% +/- 0.76 | 33.37 s |
+| Dense angle (L=3) | 76.27% +/- 1.36 | 73.07% +/- 1.62 | 83.85% +/- 1.37 | 55.75 s |
+| Re-uploading (L=2) | 65.40% +/- 0.72 | 57.54% +/- 0.95 | 69.54% +/- 0.39 | 41.97 s |
+| Amplitude (L=3) | 65.53% +/- 0.83 | 57.21% +/- 1.58 | 68.21% +/- 0.76 | 31.38 s |
 
 ## 4. Insight, Limitations, and Team Use
 
-The random forest is the strongest model on Macro F1 (86.16%). It improves by 9.45 percentage points over the best measured quantum model (8-qubit angle) and requires much less training time.
+The random forest is the strongest model on Macro F1 (86.16%). It improves by 10.22 percentage points over the best measured quantum model (8-qubit angle) and requires much less training time.
 
-The quantum results are not random: the 8-qubit angle model reaches 87.34% ROC-AUC, while amplitude and re-uploading are weaker. The 8-qubit result is consistent with direct feature-to-wire encoding, but it does not establish a quantum advantage. Expressive circuits without sufficient fit or useful inductive structure are not enough.
+The quantum results are not random: the 8-qubit angle model reaches 86.08% ROC-AUC, while amplitude and re-uploading are weaker. The 8-qubit result is consistent with direct feature-to-wire encoding, but it does not establish a quantum advantage. Expressive circuits without sufficient fit or useful inductive structure are not enough.
 
 Amplitude encoding has high state-preparation depth (60 or more decomposed layers and 36 or more CNOTs), so that depth is mostly classical data loading rather than trainable expressivity. It also underperforms simpler angle approaches.
 
@@ -61,7 +63,7 @@ Amplitude encoding has high state-preparation depth (60 or more decomposed layer
 
 ## Sources
 
-- Dataset: UCI Electrical Grid Stability Simulated Data, UCI ID 471, distributed by `ucimlrepo`.
-- Quantum framework: PennyLane; circuit decompositions and resources use PennyLane operations.
-- Classical models and data tools: scikit-learn, pandas, NumPy, and PyTorch.
+- Dataset: [UCI Electrical Grid Stability Simulated Data](https://archive.ics.uci.edu/dataset/471/electrical+grid+stability+simulated+data), UCI ID 471.
+- Quantum framework: [PennyLane](https://pennylane.ai/) and [PyTorch](https://pytorch.org/).
+- Classical models and data tools: [scikit-learn](https://scikit-learn.org/) and [UC Irvine ML Repository](https://archive.ics.uci.edu/).
 - Reused code is identified by file and experiment origin above; no third-party implementation was copied as a circuit or model replacement.

@@ -69,24 +69,24 @@ th { background:#eee9de; }
     <tr><td>RBF-SVM</td><td>86.67% +/- 0.12</td><td>85.48% +/- 0.12</td><td>94.99%</td></tr>
     <tr><td>Random forest</td><td>87.47% +/- 0.50</td><td>86.16% +/- 0.59</td><td>94.78% +/- 0.10</td></tr>
     <tr><td>Parameter-matched MLP</td><td>82.33% +/- 1.33</td><td>80.92% +/- 1.16</td><td>89.61% +/- 0.41</td></tr>
-    <tr><td>Angle 8-qubit (L=3)</td><td>78.67% +/- 1.29</td><td>76.71% +/- 1.43</td><td>87.34% +/- 1.99</td></tr>
+    <tr><td>Angle 8-qubit (L=3)</td><td>77.93% +/- 2.84</td><td>75.94% +/- 2.64</td><td>86.08% +/- 3.56</td></tr>
     <tr><td>Logistic regression</td><td>79.00%</td><td>77.13%</td><td>87.41%</td></tr>
-    <tr><td>Dense angle (L=3)</td><td>76.87% +/- 1.68</td><td>73.94% +/- 2.17</td><td>84.09% +/- 1.42</td></tr>
+    <tr><td>Dense angle (L=3)</td><td>76.27% +/- 1.36</td><td>73.07% +/- 1.62</td><td>83.85% +/- 1.37</td></tr>
     <tr><td>Amplitude (L=3)</td><td>65.53% +/- 0.83</td><td>57.21% +/- 1.58</td><td>68.21% +/- 0.76</td></tr>
     <tr><td>Re-uploading (L=2)</td><td>65.40% +/- 0.72</td><td>57.54% +/- 0.95</td><td>69.54% +/- 0.39</td></tr>
   </table>
   <p><b>Fairness.</b> All models use the same frozen partitions, three seeds, and eight training-selected features. Classical tuning and quantum depth selection use validation Macro F1 only.</p>
-  <p class="small"><b>Runtime:</b> RBF-SVM 0.60 s fit; random forest 0.92 s; MLP 11.58 s; amplitude 33.37 s; re-uploading 31.16 s; dense angle 67.96 s; 8-qubit angle 125.24 s.</p>
+  <p class="small"><b>Runtime:</b> RBF-SVM 0.58 s fit; random forest 0.89 s; MLP 10.95 s; amplitude 31.38 s; re-uploading 41.97 s; dense angle 55.75 s; 8-qubit angle 109.28 s.</p>
   <p class="small">Validation selection cost, once per model family: logistic 0.12 s; RBF-SVM 11.82 s; random forest 9.56 s; MLP 0 s. Table runtimes are seed-level fixed-fit time.</p>
-  <p class="small">Quantum full-depth-search cost: amplitude 296.58 s; dense angle 350.08 s; re-uploading 419.75 s; 8-qubit angle 629.23 s.</p>
+  <p class="small">Quantum full-depth-search cost: amplitude 306.91 s; dense angle 329.49 s; re-uploading 504.12 s; 8-qubit angle 539.66 s.</p>
   <div class="footer">Test metrics recomputed from 42 saved probability arrays / Page 3 of 4</div>
 </section>
 <section class="page">
   <div class="kicker">TAKEAWAY / RESPONSIBLE CONCLUSION</div>
   <h1>The benchmark says “classical first”</h1>
-  <p>The random forest leads by 9.45 percentage points in Macro F1 over the best measured quantum model. It is also substantially faster. On this 2,000-row tabular problem, there is no evidence of quantum advantage.</p>
+  <p>The random forest leads by 10.22 percentage points in Macro F1 over the best measured quantum model. It is also substantially faster. On this 2,000-row tabular problem, there is no evidence of quantum advantage.</p>
   <h2>What worked</h2>
-  <p>The 8-qubit angle circuit is the strongest quantum model and reaches 87.34% ROC-AUC. Preserving features as separate wires appears more effective than compressing eight features into four amplitude amplitudes.</p>
+  <p>The 8-qubit angle circuit is the strongest quantum model and reaches 86.08% ROC-AUC. Preserving features as separate wires appears more effective than compressing eight features into four amplitude amplitudes.</p>
   <h2>What did not</h2>
   <p>Amplitude encoding pays heavy state-preparation cost. Re-uploading underfits or trains poorly across seeds. Larger circuit depth is not itself a useful complexity measure.</p>
   <h2>Team and AI use</h2>
