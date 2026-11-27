@@ -142,16 +142,17 @@ def main() -> None:
     axes[0].set_ylabel("Test Macro F1")
     axes[1].set_ylabel("Test Macro F1")
     reference_scores = [
-        ("rbf_svm", 0.9155),
-        ("param_matched_mlp", 0.7940),
-        ("logistic_regression", 0.7708),
+        ("rbf_svm", 0.9155, "#1f77b4"),
+        ("param_matched_mlp", 0.7940, "#2ca02c"),
+        ("logistic_regression", 0.7708, "#333333"),
     ]
     for axis in axes:
-        for name, score in reference_scores:
+        for name, score, color in reference_scores:
             axis.axhline(
                 score,
                 linestyle="--",
                 linewidth=1,
+                color=color,
                 label=f"{name} ({score:.4f})",
             )
         axis.set_ylim(0.50, 0.96)
@@ -215,13 +216,18 @@ def main() -> None:
     fig, axis = plt.subplots(figsize=(9, 6))
     for label, runtime, f1_value in runtime_rows:
         axis.scatter(runtime, f1_value)
+        annotation = (
+            {"xytext": (8, -2), "ha": "left"}
+            if label == "random_forest"
+            else {"xytext": (-8, 4), "ha": "right"}
+        )
         axis.annotate(
             label,
             (runtime, f1_value),
-            xytext=(-8, 4),
+            xytext=annotation["xytext"],
             textcoords="offset points",
             fontsize=7,
-            ha="right",
+            ha=annotation["ha"],
         )
     axis.set_xscale("log")
     x_min = max(min(row[1] for row in runtime_rows) / 4.5, 1e-4)
@@ -248,7 +254,8 @@ def main() -> None:
     ]
     fig, axes = plt.subplots(1, 4, figsize=(16, 4))
     common_fpr = np.linspace(0, 1, 200)
-    for name in family_names:
+    roc_colors = plt.cm.tab10(np.linspace(0, 0.85, 8))
+    for color, name in zip(roc_colors, family_names):
         rows = master[master["model_name"] == name].copy()
         if name in quantum["model_name"].unique():
             rows = rows[rows["layers"] == quantum_depths[name]]
@@ -263,7 +270,12 @@ def main() -> None:
         mean_tpr[0] = 0.0
         mean_tpr[-1] = 1.0
         mean_auc = float(np.mean(auc_values))
-        axes[0].plot(common_fpr, mean_tpr, label=f"{name} ({mean_auc:.3f})")
+        axes[0].plot(
+            common_fpr,
+            mean_tpr,
+            color=color,
+            label=f"{name} ({mean_auc:.3f})",
+        )
     axes[0].plot([0, 1], [0, 1], "k--")
     axes[0].set_xlabel("False Positive Rate")
     axes[0].set_ylabel("True Positive Rate")
@@ -295,6 +307,7 @@ def main() -> None:
             matrix,
             display_labels=["Unstable", "Stable"],
         ).plot(ax=axis, cmap="Blues", colorbar=False)
+        axis.grid(False)
         axis.set_title(title)
         axis.set_xlabel("Predicted label")
         axis.set_ylabel("True label")

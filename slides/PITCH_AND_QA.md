@@ -62,10 +62,11 @@ All 11 paired comparisons:
 ## Slide 6 — NISQ reality: CNOT overhead and noise
 
 - Depolarizing channels follow each CNOT on both wires
-- The source CSV records exactly n_eval_samples=150 for each rate/model
+- Evaluation uses 150 stratified test cases per circuit and rate
 - Re-uploading uses 8 CNOTs, angle uses 24, and amplitude uses 44, including state preparation
 - At p=0.05, Macro F1: re-uploading 0.6730, angle 0.2647, amplitude 0.2647
-- Three-circuit noise table (150 stratified cases per rate):
+- At p=0.05, `quantum_angle_8q` retains 0.8702 ROC-AUC despite threshold bias drift under depolarizing contraction
+- Three-circuit noise table (150 stratified test cases per rate):
 
 | Circuit | CNOTs | Evaluation n | F1 p=0 | F1 p=0.005 | F1 p=0.01 | F1 p=0.02 | F1 p=0.05 |
 |---|---:|---:|---:|---:|---:|---:|---:|

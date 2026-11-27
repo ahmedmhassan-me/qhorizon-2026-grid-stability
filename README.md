@@ -162,7 +162,7 @@ Install the pinned packages from `requirements.txt`, then run:
 ```powershell
 python src/winning_ablations.py
 python src/build_deliverables.py
-python -m jupyter nbconvert --to notebook --execute --inplace notebooks/reproduce_all.ipynb
+python -m nbconvert --to notebook --execute --inplace notebooks/reproduce_all.ipynb
 python tests/test_verification.py
 ```
 

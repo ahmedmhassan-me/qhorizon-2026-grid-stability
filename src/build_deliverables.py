@@ -329,7 +329,7 @@ def build_report(data):
 ## Abstract
 
 This benchmark evaluates four variational quantum classifiers (VQCs), a
-trainable eight-qubit fidelity-kernel SVM, and classical controls on the UCI
+fixed eight-qubit fidelity-kernel SVM, and classical controls on the UCI
 Electrical Grid Stability Simulated Data. It preserves the stratified
 1,200/300/500 split, uses three fixed seeds, selects models using validation
 Macro F1 only, and caps circuits at eight qubits. The RBF-SVM is the strongest
@@ -371,6 +371,9 @@ compressing them into a small circuit representation. The VQCs have bounded
 variational depth and non-convex parameter optimization, so their results
 depend more strongly on feature map and optimization. This is a result for
 this dataset and protocol, not a general statement about quantum models.
+The re-uploading VQC peaks at L=2 (0.8188) and degrades at L=3 and L=4
+(0.664 and 0.535), consistent with non-convex optimization instability in
+trainable `input_scale` parameters under the fixed `lr=0.02` budget.
 
 The four VQC encodings use at most eight qubits. The eight-qubit angle model
 maps one train-only MI feature to one RY rotation per wire. The six-qubit
@@ -479,11 +482,16 @@ At p={noise_max:g}, re-uploading Macro F1 changes from
 {int(angle_noise_ideal['two_qubit_gates'])} for angle encoding and
 {int(reupload_noise_ideal['two_qubit_gates'])} for re-uploading. This is
 consistent with greater exposure from
-Mottonen state preparation, although the two encodings and seeds differ, so
+Mottonen state preparation, although the three encodings and checkpoints differ, so
 the experiment does not isolate CNOT count as the only cause. It demonstrates
 that the state-preparation overhead is relevant under this channel. These
 results are not hardware-specific forecasts. Circuit layout, calibration,
-correlated noise, and device topology are not modeled.
+correlated noise, and device topology are not modeled. At p=0.05, depolarizing
+attenuation shrinks <Z_0> toward zero faster in the 24- and 44-CNOT circuits,
+so positive `pos_weight`-trained biases (+0.23 to +1.55) cross the fixed 0.5
+cutoff and yield all-stable predictions (0.2647 F1), while
+`quantum_angle_8q` retains 0.8702 ROC-AUC, underscoring threshold bias drift
+and the need for noise-aware recalibration.
 
 ## 8. Paired significance and generalization-gap audit
 
@@ -721,7 +729,7 @@ Install the pinned packages from `requirements.txt`, then run:
 ```powershell
 python src/winning_ablations.py
 python src/build_deliverables.py
-python -m jupyter nbconvert --to notebook --execute --inplace notebooks/reproduce_all.ipynb
+python -m nbconvert --to notebook --execute --inplace notebooks/reproduce_all.ipynb
 python tests/test_verification.py
 ```
 
@@ -858,10 +866,11 @@ All 11 paired comparisons:
 ## Slide 6 — NISQ reality: CNOT overhead and noise
 
 - Depolarizing channels follow each CNOT on both wires
-- The source CSV records exactly n_eval_samples={noise_n} for each rate/model
+- Evaluation uses {noise_n} stratified test cases per circuit and rate
 - Re-uploading uses {reupload_cnot_count} CNOTs, angle uses {angle_cnot_count}, and amplitude uses {amplitude_cnot_count}, including state preparation
 - At p={noise_max:g}, Macro F1: re-uploading {float(reupload_noise['test_f1']):.4f}, angle {float(angle_noise['test_f1']):.4f}, amplitude {float(amplitude_noise['test_f1']):.4f}
-- Three-circuit noise table (150 stratified cases per rate):
+- At p={noise_max:g}, `quantum_angle_8q` retains {float(angle_noise['test_roc_auc']):.4f} ROC-AUC despite threshold bias drift under depolarizing contraction
+- Three-circuit noise table (150 stratified test cases per rate):
 
 {noise_markdown(data['noise'])}
 
@@ -1224,7 +1233,7 @@ def build_pdf(data):
     _draw_paragraph(
         pdf,
         f"RBF-SVM test Macro F1 is {fmt_mean_std(master['rbf_svm'], 'test_f1')}. "
-        f"the strongest VQC, {data['best_vqc_name']}, reaches "
+        f"The strongest VQC, {data['best_vqc_name']}, reaches "
         f"{fmt_mean_std(master[data['best_vqc_name']], 'test_f1')}. This is a "
         "dataset- and architecture-specific result, not a universal quantum claim.",
         half_left_x,
@@ -1357,7 +1366,7 @@ def build_pdf(data):
         pdf,
         "Top-8 inputs: " + ", ".join(data["top_features"]) + ". The RBF-SVM "
         f"reaches {fmt_mean_std([row for row in top8 if row['model_name'] == 'rbf_svm_top8'], 'test_f1')}. "
-        "the matched MLP and 79-parameter control separate feature-count and "
+        "The matched MLP and 79-parameter control separate feature-count and "
         "capacity effects.",
         half_left_x,
         344,
@@ -1565,7 +1574,9 @@ def build_pdf(data):
         "quantum_dense_angle_L3": "Dense angle",
         "quantum_reuploading_best_depth": "Re-upload L2",
     }
-    significance_table = [["A - B", "Delta F1", "95% CI", "Boot p", "McNemar p"]]
+    significance_table = [
+        ["A - B", "Ens. Delta F1", "95% CI", "Boot p", "McNemar p"]
+    ]
     for comparison in key_comparisons:
         row = by_comparison[comparison]
         model_a = significance_labels.get(row["model_a"], row["model_a"])
@@ -1579,7 +1590,12 @@ def build_pdf(data):
                 fmt_p(row["mcnemar_p_exact_binomial"], digits=3),
             ]
         )
-    _draw_label(pdf, "Paired bootstrap and exact McNemar tests (8 key pairs of 11)", full_x, 286)
+    _draw_label(
+        pdf,
+        "Paired 3-seed ensemble bootstrap & exact McNemar tests (8 key pairs of 11)",
+        full_x,
+        286,
+    )
     _draw_table(
         pdf,
         significance_table,
@@ -1848,19 +1864,26 @@ def build_pptx(data):
         ],
         0.55,
         1.3,
-        6.0,
-        4.9,
-        16,
+        12.2,
+        2.65,
+        13,
     )
-    _add_picture_fit(slide, "figures/fig4_roc_and_confusion.png", 6.8, 1.35, 5.9, 4.8)
+    _add_picture_fit(
+        slide,
+        "figures/fig4_roc_and_confusion.png",
+        0.45,
+        4.05,
+        12.4,
+        3.05,
+    )
     _add_text(
         slide,
         "Dataset DOI: 10.24432/C5PG66",
-        0.68,
-        6.35,
-        5.0,
-        0.35,
-        14,
+        0.55,
+        7.16,
+        12.2,
+        0.2,
+        10,
         COLORS["blue"],
         True,
     )
@@ -1902,27 +1925,60 @@ def build_pptx(data):
 
     slide = presentation.slides.add_slide(blank)
     _add_slide_header(slide, "Core benchmark results and paired inference")
-    _add_picture_fit(slide, "figures/fig2_model_comparison_bar.png", 0.45, 1.25, 6.25, 3.9)
-    _add_picture_fit(slide, "figures/fig1_f1_vs_depth_gates.png", 6.75, 1.25, 6.1, 3.9)
-    best_significance = data["significance"][:3]
+    _add_picture_fit(slide, "figures/fig2_model_comparison_bar.png", 0.45, 1.25, 6.25, 3.65)
+    _add_picture_fit(slide, "figures/fig1_f1_vs_depth_gates.png", 6.75, 1.25, 6.1, 3.65)
+    key_comparison_names = [
+        "rbf_svm_vs_quantum_reuploading",
+        "param_matched_mlp_vs_quantum_reuploading",
+        "rbf_svm_top8_vs_quantum_angle_8q",
+    ]
+    significance_by_name = {
+        row["comparison"]: row for row in data["significance"]
+    }
+    missing_comparisons = set(key_comparison_names).difference(significance_by_name)
+    if missing_comparisons:
+        raise ValueError(
+            f"Missing PPTX significance comparisons: {sorted(missing_comparisons)}"
+        )
+    significance_labels = {
+        "rbf_svm": "RBF-SVM",
+        "param_matched_mlp": "40-param MLP",
+        "quantum_reuploading_best_depth": "Re-upload L2",
+        "rbf_svm_top8": "Top-8 RBF",
+        "quantum_angle_8q_L3": "Angle VQC L3",
+    }
+    _add_text(
+        slide,
+        "Paired 3-seed ensemble bootstrap & exact McNemar tests (8 key pairs of 11)",
+        0.6,
+        4.98,
+        12.1,
+        0.28,
+        11,
+        COLORS["navy"],
+        True,
+    )
     _add_table(
         slide,
         [
-            ["Paired comparison", "Delta F1", "95% CI", "Exact McNemar p"],
+            ["Paired comparison", "Ens. Delta F1", "95% CI", "Exact McNemar p"],
         ]
         + [
             [
-                f"{row['model_a']} vs {row['model_b']}",
+                f"{significance_labels[row['model_a']]} vs "
+                f"{significance_labels[row['model_b']]}",
                 f"{float(row['delta_f1_a_minus_b']):+.3f}",
                 f"[{float(row['ci_low']):+.3f}, {float(row['ci_high']):+.3f}]",
                 fmt_p(row["mcnemar_p_exact_binomial"], digits=3),
             ]
-            for row in best_significance
+            for row in (
+                significance_by_name[name] for name in key_comparison_names
+            )
         ],
         0.55,
-        5.4,
+        5.3,
         12.2,
-        1.35,
+        1.3,
         14,
     )
     _add_text(
@@ -1989,10 +2045,12 @@ def build_pptx(data):
     _add_picture_fit(slide, "figures/fig3_runtime_and_efficiency.png", 8.0, 1.3, 4.9, 3.25)
     _add_text(
         slide,
-        f"Same stratified subset: n_eval_samples={noise_n}.\n"
+        f"Same stratified subset: {noise_n} stratified test cases.\n"
         f"At p={noise_max:g}, re-upload F1={float(reupload_noisy['test_f1']):.4f}, "
         f"angle F1={float(angle_noisy['test_f1']):.4f}, "
         f"amplitude F1={float(amplitude_noisy['test_f1']):.4f}.\n"
+        f"Angle ROC-AUC={float(angle_noisy['test_roc_auc']):.4f} despite threshold "
+        "bias drift under depolarizing contraction.\n"
         f"Decomposed CNOTs: re-upload={int(reupload_noisy['two_qubit_gates'])}, "
         f"angle={int(angle_noisy['two_qubit_gates'])}, "
         f"amplitude={int(amplitude_noisy['two_qubit_gates'])}.\n"

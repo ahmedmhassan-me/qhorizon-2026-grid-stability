@@ -1,7 +1,5 @@
 """Six-qubit dense angle VQC benchmark."""
 
-"""Six-qubit dense angle VQC benchmark."""
-
 import os
 
 import numpy as np

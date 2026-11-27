@@ -390,6 +390,16 @@ class TestQHorizonSubmission(unittest.TestCase):
         self.assertEqual({int(row["seed"]) for row in learning}, SEEDS)
 
         significance = frames["ablation_significance.csv"]
+        rbf_top8_rows = [
+            row for row in significance if row["model_a"] == "rbf_svm_top8"
+        ]
+        self.assertTrue(rbf_top8_rows)
+        self.assertTrue(
+            all(
+                abs(float(row["val_f1_a_mean"]) - 0.8789) < 1e-4
+                for row in rbf_top8_rows
+            )
+        )
         rbf_validation_rows = [
             row for row in significance if row["model_a"] == "rbf_svm"
         ]

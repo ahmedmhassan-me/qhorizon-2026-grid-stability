@@ -3,7 +3,7 @@
 ## Abstract
 
 This benchmark evaluates four variational quantum classifiers (VQCs), a
-trainable eight-qubit fidelity-kernel SVM, and classical controls on the UCI
+fixed eight-qubit fidelity-kernel SVM, and classical controls on the UCI
 Electrical Grid Stability Simulated Data. It preserves the stratified
 1,200/300/500 split, uses three fixed seeds, selects models using validation
 Macro F1 only, and caps circuits at eight qubits. The RBF-SVM is the strongest
@@ -55,6 +55,9 @@ compressing them into a small circuit representation. The VQCs have bounded
 variational depth and non-convex parameter optimization, so their results
 depend more strongly on feature map and optimization. This is a result for
 this dataset and protocol, not a general statement about quantum models.
+The re-uploading VQC peaks at L=2 (0.8188) and degrades at L=3 and L=4
+(0.664 and 0.535), consistent with non-convex optimization instability in
+trainable `input_scale` parameters under the fixed `lr=0.02` budget.
 
 The four VQC encodings use at most eight qubits. The eight-qubit angle model
 maps one train-only MI feature to one RY rotation per wire. The six-qubit
@@ -180,11 +183,16 @@ At p=0.05, re-uploading Macro F1 changes from
 24 for angle encoding and
 8 for re-uploading. This is
 consistent with greater exposure from
-Mottonen state preparation, although the two encodings and seeds differ, so
+Mottonen state preparation, although the three encodings and checkpoints differ, so
 the experiment does not isolate CNOT count as the only cause. It demonstrates
 that the state-preparation overhead is relevant under this channel. These
 results are not hardware-specific forecasts. Circuit layout, calibration,
-correlated noise, and device topology are not modeled.
+correlated noise, and device topology are not modeled. At p=0.05, depolarizing
+attenuation shrinks <Z_0> toward zero faster in the 24- and 44-CNOT circuits,
+so positive `pos_weight`-trained biases (+0.23 to +1.55) cross the fixed 0.5
+cutoff and yield all-stable predictions (0.2647 F1), while
+`quantum_angle_8q` retains 0.8702 ROC-AUC, underscoring threshold bias drift
+and the need for noise-aware recalibration.
 
 ## 8. Paired significance and generalization-gap audit
 

@@ -23,7 +23,6 @@ try:
         COMMON_EPOCHS,
         COMMON_LR,
         ELEMENTARY_GATES,
-        SEEDS,
         compute_pos_weight,
         extract_decomposed_specs,
         set_seed,
@@ -36,7 +35,6 @@ except ModuleNotFoundError:
         COMMON_EPOCHS,
         COMMON_LR,
         ELEMENTARY_GATES,
-        SEEDS,
         compute_pos_weight,
         extract_decomposed_specs,
         set_seed,
@@ -784,7 +782,7 @@ def _model_validation_rows(model_name, master, kernel_frame, multi_frame, top8_f
     elif model_name == "quantum_angle_8q_multi_z":
         frame = multi_frame
     elif model_name == "rbf_svm_top8":
-        frame = top8_frame
+        frame = top8_frame[top8_frame["model_name"] == "rbf_svm_top8"]
     else:
         frame = master[master["model_name"] == model_name]
         if model_name.startswith("quantum_"):
