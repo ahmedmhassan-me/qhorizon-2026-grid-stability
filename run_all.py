@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+import argparse
 from pathlib import Path
 
 
@@ -18,6 +19,23 @@ STEPS = [
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--retrain",
+        action="store_true",
+        help="Execute data preparation and every model/training script.",
+    )
+    args = parser.parse_args()
+
+    if not args.retrain:
+        print("Running cache-first verification (saved artifacts; use --retrain for training).", flush=True)
+        subprocess.run(
+            [sys.executable, "-m", "pytest", "tests/test_verification.py", "-q"],
+            cwd=ROOT,
+            check=True,
+        )
+        return
+
     for relative_parts in STEPS:
         script = ROOT.joinpath(*relative_parts)
         print(f"Running {script.relative_to(ROOT)}", flush=True)

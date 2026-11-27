@@ -65,6 +65,8 @@ python -m pip install -r requirements.txt
 python run_all.py
 ```
 
+The default runner performs cache-first verification of saved splits, predictions, metrics, notebook outputs, and deliverables. Use `python run_all.py --retrain` to execute the full data and model pipeline.
+
 For a step-by-step rerun without the wrapper:
 
 ```powershell
@@ -89,9 +91,9 @@ python -m pytest tests/test_verification.py -v
 | Model | Test Accuracy | Test Macro F1 | Test ROC-AUC | Runtime (s) |
 |---|---:|---:|---:|---:|
 | logistic_regression | 0.7900 +/- 0.0000 | 0.7713 +/- 0.0000 | 0.8741 +/- 0.0000 | 0.01 |
-| rbf_svm | 0.8667 +/- 0.0012 | 0.8548 +/- 0.0012 | 0.9499 +/- 0.0000 | 12.77 |
-| random_forest | 0.8747 +/- 0.0050 | 0.8616 +/- 0.0059 | 0.9478 +/- 0.0010 | 1.03 |
-| param_matched_mlp | 0.8233 +/- 0.0133 | 0.8092 +/- 0.0116 | 0.8961 +/- 0.0041 | 25.09 |
+| rbf_svm | 0.8667 +/- 0.0012 | 0.8548 +/- 0.0012 | 0.9499 +/- 0.0000 | 0.58 |
+| random_forest | 0.8747 +/- 0.0050 | 0.8616 +/- 0.0059 | 0.9478 +/- 0.0010 | 0.96 |
+| param_matched_mlp | 0.8233 +/- 0.0133 | 0.8092 +/- 0.0116 | 0.8961 +/- 0.0041 | 23.06 |
 | quantum_amplitude (L=3) | 0.6553 +/- 0.0083 | 0.5721 +/- 0.0158 | 0.6821 +/- 0.0076 | 53.03 |
 | quantum_angle_8q (L=3) | 0.7867 +/- 0.0129 | 0.7671 +/- 0.0143 | 0.8734 +/- 0.0199 | 149.49 |
 | quantum_dense_angle (L=3) | 0.7687 +/- 0.0168 | 0.7394 +/- 0.0217 | 0.8409 +/- 0.0142 | 99.93 |

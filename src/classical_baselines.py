@@ -119,7 +119,7 @@ def run_rbf_svm(X_train, y_train, X_val, y_val, X_test, y_test):
         t0 = time.perf_counter()
         clf = SVC(C=best_c, gamma=best_gamma, kernel="rbf", probability=True, random_state=seed)
         clf.fit(X_train, y_train)
-        train_time = tuning_time + time.perf_counter() - t0
+        train_time = time.perf_counter() - t0
 
         val_probs = clf.predict_proba(X_val)[:, 1]
         val_f1 = f1_score(y_val, (val_probs >= 0.5).astype(int), average="macro")
