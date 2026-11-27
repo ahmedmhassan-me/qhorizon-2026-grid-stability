@@ -1,5 +1,6 @@
 .venv/
 .venv313/
+.venv-fresh/
 venv/
 __pycache__/
 *.pyc

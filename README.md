@@ -67,6 +67,8 @@ python run_all.py
 
 The default runner performs cache-first verification of saved splits, predictions, metrics, notebook outputs, and deliverables. Use `python run_all.py --retrain` to execute the full data and model pipeline.
 
+See `FRESH_ENVIRONMENT_CHECK.md` for a clean-Python-environment reproduction check. The pinned environment passes `pip check` and all six verification tests.
+
 For a step-by-step rerun without the wrapper:
 
 ```powershell
