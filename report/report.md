@@ -27,9 +27,9 @@ The same frozen train/validation/test partitions, three seeds, and eight trainin
 
 | Model | Accuracy | Macro F1 | ROC-AUC | Train time |
 |---|---:|---:|---:|---:|
-| RBF-SVM | 88.33% +/- 0.12 | 87.34% +/- 0.12 | 95.34% | 0.41 s |
-| Random forest | 87.47% +/- 0.50 | 86.16% +/- 0.59 | 94.78% +/- 0.10 | 0.94 s |
-| 31-param MLP | 82.33% +/- 1.33 | 80.92% +/- 1.16 | 89.61% +/- 0.41 | 12.56 s |
+| RBF-SVM | 88.33% +/- 0.12 | 87.34% +/- 0.12 | 95.34% | 0.45 s |
+| Random forest | 87.47% +/- 0.50 | 86.16% +/- 0.59 | 94.78% +/- 0.10 | 1.02 s |
+| 31-param MLP | 82.33% +/- 1.33 | 80.92% +/- 1.16 | 89.61% +/- 0.41 | 20.19 s |
 | 8-qubit angle (L=3) | 78.67% +/- 1.29 | 76.71% +/- 1.43 | 87.34% +/- 1.99 | 149.49 s |
 | Logistic regression | 79.00% +/- 0.00 | 77.13% +/- 0.00 | 87.41% | 0.01 s |
 | Dense angle (L=3) | 76.87% +/- 1.68 | 73.94% +/- 2.17 | 84.09% +/- 1.42 | 99.93 s |
@@ -47,3 +47,10 @@ Amplitude encoding has high state-preparation depth (60 or more decomposed layer
 **Conclusion:** for this 2,000-row tabular benchmark, classical methods are faster and more accurate. Quantum angles may be useful for a constrained, circuit-level experiment, but this evidence does not justify quantum deployment. Honest next steps are larger feature ablations, parameter-matched ansatz search, and noise-aware simulation.
 
 **AI use:** Gemini and agentic coding assistants drafted scripts, debugging, plots, report language, and verification. All experiments were executed locally and every metric was recomputed from the saved test probabilities. Team credits: Ahmed Hassan (data and classical baselines), Ziad Adel and Ahmed Seif (quantum circuits), Omar Karim and Ahmed Hassan (evaluation, report, slides, and verification).
+
+## Sources
+
+- Dataset: UCI Electrical Grid Stability Simulated Data, UCI ID 471, distributed by `ucimlrepo`.
+- Quantum framework: PennyLane; circuit decompositions and resources use PennyLane operations.
+- Classical models and data tools: scikit-learn, pandas, NumPy, and PyTorch.
+- Reused code is identified by file and experiment origin above; no third-party implementation was copied as a circuit or model replacement.

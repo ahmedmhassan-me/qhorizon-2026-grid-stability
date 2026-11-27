@@ -37,6 +37,7 @@ class TestQHorizonSubmission(unittest.TestCase):
         required_files = [
             "README.md",
             "requirements.txt",
+            "run_all.py",
             "AI_USAGE_LOG.md",
             "RUBRIC.md",
             "report/report.md",

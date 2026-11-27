@@ -62,6 +62,12 @@ The repository includes saved outputs so all integrity checks run without retrai
 
 ```powershell
 python -m pip install -r requirements.txt
+python run_all.py
+```
+
+For a step-by-step rerun without the wrapper:
+
+```powershell
 python src\data_prep.py
 python src\classical_baselines.py
 python src\quantum_dense_angle.py
@@ -83,9 +89,9 @@ python -m pytest tests/test_verification.py -v
 | Model | Test Accuracy | Test Macro F1 | Test ROC-AUC | Runtime (s) |
 |---|---:|---:|---:|---:|
 | logistic_regression | 0.7900 +/- 0.0000 | 0.7713 +/- 0.0000 | 0.8741 +/- 0.0000 | 0.01 |
-| rbf_svm | 0.8833 +/- 0.0012 | 0.8734 +/- 0.0012 | 0.9534 +/- 0.0000 | 0.41 |
-| random_forest | 0.8747 +/- 0.0050 | 0.8616 +/- 0.0059 | 0.9478 +/- 0.0010 | 0.94 |
-| param_matched_mlp | 0.8233 +/- 0.0133 | 0.8092 +/- 0.0116 | 0.8961 +/- 0.0041 | 12.56 |
+| rbf_svm | 0.8833 +/- 0.0012 | 0.8734 +/- 0.0012 | 0.9534 +/- 0.0000 | 0.45 |
+| random_forest | 0.8747 +/- 0.0050 | 0.8616 +/- 0.0059 | 0.9478 +/- 0.0010 | 1.02 |
+| param_matched_mlp | 0.8233 +/- 0.0133 | 0.8092 +/- 0.0116 | 0.8961 +/- 0.0041 | 20.19 |
 | quantum_amplitude (L=3) | 0.6553 +/- 0.0083 | 0.5721 +/- 0.0158 | 0.6821 +/- 0.0076 | 53.03 |
 | quantum_angle_8q (L=3) | 0.7867 +/- 0.0129 | 0.7671 +/- 0.0143 | 0.8734 +/- 0.0199 | 149.49 |
 | quantum_dense_angle (L=3) | 0.7687 +/- 0.0168 | 0.7394 +/- 0.0217 | 0.8409 +/- 0.0142 | 99.93 |
