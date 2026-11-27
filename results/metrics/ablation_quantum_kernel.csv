@@ -1,0 +1,4 @@
+model_name,encoding,qubits,num_features,C,seed,val_f1,test_acc,test_f1,test_roc_auc,train_time_sec,feature_map_depth,feature_map_cnots,overlap_depth,overlap_cnots,selected_C_mean_val_f1
+quantum_kernel_8q,two_repetition_iqp_inspired_fidelity,8,8,1.0,42,0.7562338124016048,0.78,0.7541965355118969,0.8273090978368174,0.13301090001186822,34,16,68,32,0.7566647992962272
+quantum_kernel_8q,two_repetition_iqp_inspired_fidelity,8,8,1.0,100,0.7562338124016048,0.78,0.7541965355118969,0.8273090978368175,0.1290478000009898,34,16,68,32,0.7566647992962272
+quantum_kernel_8q,two_repetition_iqp_inspired_fidelity,8,8,1.0,2026,0.7575267730854718,0.784,0.7593582887700534,0.827326417153051,0.13064180000219494,34,16,68,32,0.7566647992962272

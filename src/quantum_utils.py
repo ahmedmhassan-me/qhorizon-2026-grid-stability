@@ -103,6 +103,7 @@ def train_vqc_seed(
     y_val: np.ndarray,
     X_test: np.ndarray,
     y_test: np.ndarray,
+    save_artifacts: bool = True,
 ) -> dict:
     set_seed(seed)
     pos_weight = compute_pos_weight(y_train)
@@ -184,18 +185,19 @@ def train_vqc_seed(
             scale * circuit(X_test_tensor, *circuit_params) + bias
         ).detach().cpu().numpy().astype(np.float64)
 
-    os.makedirs("results/predictions", exist_ok=True)
-    os.makedirs("results/models", exist_ok=True)
-    prediction_path = os.path.join(
-        "results/predictions",
-        f"{model_name}_L{layers}_seed{seed}.npy",
-    )
-    model_path = os.path.join(
-        "results/models",
-        f"{model_name}_L{layers}_seed{seed}.pt",
-    )
-    np.save(prediction_path, test_probs)
-    torch.save(best_state, model_path)
+    if save_artifacts:
+        os.makedirs("results/predictions", exist_ok=True)
+        os.makedirs("results/models", exist_ok=True)
+        prediction_path = os.path.join(
+            "results/predictions",
+            f"{model_name}_L{layers}_seed{seed}.npy",
+        )
+        model_path = os.path.join(
+            "results/models",
+            f"{model_name}_L{layers}_seed{seed}.pt",
+        )
+        np.save(prediction_path, test_probs)
+        torch.save(best_state, model_path)
 
     test_predictions = (test_probs >= 0.5).astype(int)
     return {

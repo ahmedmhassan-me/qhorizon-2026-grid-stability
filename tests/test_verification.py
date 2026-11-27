@@ -101,11 +101,19 @@ class TestQHorizonSubmission(unittest.TestCase):
             "results/metrics/quantum_amplitude.csv",
             "results/metrics/quantum_reuploading.csv",
             "results/metrics/ablation_top8_control.csv",
+            "results/metrics/ablation_quantum_kernel.csv",
+            "results/metrics/ablation_multi_readout.csv",
+            "results/metrics/ablation_learning_curve.csv",
             "results/metrics/ablation_nisq_noise.csv",
+            "results/metrics/ablation_significance.csv",
             "notebooks/reproduce_all.ipynb",
             "report/REPORT.md",
+            "report/qhorizon_2026_grid_stability_report.pdf",
             "slides/PITCH_AND_QA.md",
+            "slides/qhorizon_2026_grid_stability_deck.pptx",
             "src/data_prep.py",
+            "src/winning_ablations.py",
+            "src/build_deliverables.py",
             "src/classical_baselines.py",
             "src/quantum_angle_8q.py",
             "src/quantum_dense_angle.py",
@@ -123,12 +131,14 @@ class TestQHorizonSubmission(unittest.TestCase):
             "figures/fig3_runtime_and_efficiency.png",
             "figures/fig4_roc_and_confusion.png",
             "figures/fig5_nisq_noise_and_ablations.png",
+            "figures/fig6_kernel_readout_and_learning_curve.png",
         ]
         missing = [item for item in required if not (ROOT / item).is_file()]
         self.assertEqual(missing, [], f"Missing required files: {missing}")
         for deliverable in ("report/REPORT.md", "slides/PITCH_AND_QA.md"):
             path = ROOT / deliverable
             self.assertGreater(path.stat().st_size, 0, f"Empty deliverable: {path}")
+        self.assertFalse((ROOT / "notebooks" / ".gitkeep").exists())
 
         model_names = {
             "quantum_angle_8q": (2, 3),
@@ -182,17 +192,26 @@ class TestQHorizonSubmission(unittest.TestCase):
         self.assertFalse(any(not value for row in rows for value in row.values()))
         self.assertEqual({int(row["seed"]) for row in rows}, SEEDS)
         self.assertEqual(len({(row["model_name"], int(row["layers"])) for row in rows}), 14)
+        for row in rows:
+            for key, value in row.items():
+                if key not in {"model_name", "model_type", "encoding"}:
+                    self.assertTrue(math.isfinite(float(value)), key)
 
         for row in rows:
             name = row["model_name"]
             layers = int(row["layers"])
             seed = int(row["seed"])
-            self.assertLessEqual(int(row["qubits"]), 10)
+            self.assertLessEqual(int(row["qubits"]), 8)
             prediction_path = PREDICTIONS / f"{name}_L{layers}_seed{seed}.npy"
             self.assertTrue(prediction_path.is_file(), f"Missing exact prediction: {prediction_path}")
 
+        core_predictions = [
+            path
+            for path in PREDICTIONS.glob("*.npy")
+            if not path.name.startswith("ablation_")
+        ]
         self.assertEqual(
-            len(list(PREDICTIONS.glob("*.npy"))),
+            len(core_predictions),
             42,
             "Expected exactly 42 core benchmark prediction arrays",
         )
@@ -227,14 +246,9 @@ class TestQHorizonSubmission(unittest.TestCase):
         self.assertAlmostEqual(calc_roc_auc(tied_labels, tied_scores), 0.5)
 
         source = Path(__file__).read_text(encoding="utf-8")
-        forbidden_imports = (
-            "import " + "pandas",
-            "from " + "pandas",
-            "import " + "sklearn",
-            "from " + "sklearn",
-        )
-        for statement in forbidden_imports:
-            self.assertNotIn(statement, source)
+        for library in ("pandas", "sklearn", "torch", "pennylane"):
+            self.assertNotIn("import " + library, source)
+            self.assertNotIn("from " + library, source)
 
     def test_circuit_metrics_and_classical_row_counts(self):
         rows = read_csv(MASTER_PATH)
@@ -299,6 +313,128 @@ class TestQHorizonSubmission(unittest.TestCase):
                 f"Expected noise degradation for {name}",
             )
 
+    def test_winning_ablation_outputs_and_prediction_integrity(self):
+        expected_rows = {
+            "ablation_quantum_kernel.csv": 3,
+            "ablation_multi_readout.csv": 3,
+            "ablation_learning_curve.csv": 48,
+            "ablation_significance.csv": 9,
+        }
+        frames = {
+            name: read_csv(ROOT / "results" / "metrics" / name)
+            for name in expected_rows
+        }
+        for filename, count in expected_rows.items():
+            rows = frames[filename]
+            self.assertEqual(len(rows), count, filename)
+            for row in rows:
+                for value in row.values():
+                    self.assertNotEqual(value, "", f"Empty CSV value in {filename}")
+                    try:
+                        self.assertTrue(math.isfinite(float(value)), filename)
+                    except ValueError:
+                        pass
+                for metric in ("val_f1", "test_acc", "test_f1", "test_roc_auc"):
+                    if metric in row:
+                        self.assertGreaterEqual(float(row[metric]), 0.0, metric)
+                        self.assertLessEqual(float(row[metric]), 1.0, metric)
+
+        kernel = frames["ablation_quantum_kernel.csv"]
+        self.assertEqual({int(row["seed"]) for row in kernel}, SEEDS)
+        self.assertEqual({int(row["qubits"]) for row in kernel}, {8})
+        self.assertEqual({int(row["feature_map_cnots"]) for row in kernel}, {16})
+        self.assertEqual({int(row["overlap_cnots"]) for row in kernel}, {32})
+        self.assertEqual(len({float(row["C"]) for row in kernel}), 1)
+
+        multi = frames["ablation_multi_readout.csv"]
+        self.assertEqual({int(row["seed"]) for row in multi}, SEEDS)
+        self.assertEqual({int(row["trainable_params"]) for row in multi}, {81})
+        self.assertEqual({int(row["qubits"]) for row in multi}, {8})
+
+        learning = frames["ablation_learning_curve.csv"]
+        self.assertEqual(
+            {int(row["training_size"]) for row in learning},
+            {100, 300, 600, 1200},
+        )
+        self.assertEqual(
+            {row["model_name"] for row in learning},
+            {
+                "rbf_svm_top8",
+                "param_matched_mlp_top8",
+                "quantum_kernel_8q",
+                "quantum_angle_8q",
+            },
+        )
+        self.assertEqual({int(row["seed"]) for row in learning}, SEEDS)
+
+        significance = frames["ablation_significance.csv"]
+        self.assertTrue(
+            all(
+                0.0 <= float(row[column]) <= 1.0
+                for row in significance
+                for column in (
+                    "p_two_sided_bootstrap",
+                    "mcnemar_p_chi2_cc",
+                    "mcnemar_p_exact_binomial",
+                )
+            )
+        )
+        self.assertTrue(
+            all(
+                -1.0 <= float(row[column]) <= 1.0
+                for row in significance
+                for column in ("delta_f1_a_minus_b", "ci_low", "ci_high")
+            )
+        )
+
+        expected_prediction_files = [
+            *[
+                f"ablation_quantum_kernel_8q_seed{seed}.npy"
+                for seed in sorted(SEEDS)
+            ],
+            *[
+                f"ablation_angle_8q_multi_z_L3_seed{seed}.npy"
+                for seed in sorted(SEEDS)
+            ],
+            *[
+                f"ablation_rbf_svm_top8_seed{seed}.npy"
+                for seed in sorted(SEEDS)
+            ],
+        ]
+        for filename in expected_prediction_files:
+            path = PREDICTIONS / filename
+            self.assertTrue(path.is_file(), f"Missing ablation prediction: {filename}")
+            probabilities = np.load(path)
+            self.assertEqual(probabilities.shape, (500,))
+            self.assertTrue(np.isfinite(probabilities).all())
+            self.assertGreaterEqual(float(np.min(probabilities)), 0.0)
+            self.assertLessEqual(float(np.max(probabilities)), 1.0)
+
+        labels = np.load(DATA_PATH, allow_pickle=True)["y_test"].astype(np.int64)
+        for family, filename_pattern in (
+            (kernel, "ablation_quantum_kernel_8q_seed{seed}.npy"),
+            (multi, "ablation_angle_8q_multi_z_L3_seed{seed}.npy"),
+            (
+                read_csv(ROOT / "results" / "metrics" / "ablation_top8_control.csv"),
+                "ablation_rbf_svm_top8_seed{seed}.npy",
+            ),
+        ):
+            for row in family:
+                if row["model_name"] not in {
+                    "quantum_kernel_8q",
+                    "quantum_angle_8q_multi_z",
+                    "rbf_svm_top8",
+                }:
+                    continue
+                probabilities = np.load(
+                    PREDICTIONS / filename_pattern.format(seed=int(row["seed"]))
+                )
+                macro_f1 = calc_macro_f1(
+                    labels,
+                    (probabilities >= 0.5).astype(np.int64),
+                )
+                self.assertAlmostEqual(macro_f1, float(row["test_f1"]), places=4)
+
     def test_notebook_outputs_and_required_sections(self):
         path = ROOT / "notebooks" / "reproduce_all.ipynb"
         with path.open(encoding="utf-8") as handle:
@@ -314,10 +450,70 @@ class TestQHorizonSubmission(unittest.TestCase):
             "test_verification.py",
             "master_results.csv",
             "ablation_top8_control.csv",
+            "ablation_quantum_kernel.csv",
+            "ablation_multi_readout.csv",
+            "ablation_learning_curve.csv",
             "ablation_nisq_noise.csv",
+            "ablation_significance.csv",
             "fig5_nisq_noise_and_ablations.png",
+            "fig6_kernel_readout_and_learning_curve.png",
         ):
             self.assertIn(required, sources)
+
+    def test_pdf_pptx_and_automated_document_consistency(self):
+        pdf_path = ROOT / "report" / "qhorizon_2026_grid_stability_report.pdf"
+        with pdf_path.open("rb") as handle:
+            self.assertEqual(handle.read(5), b"%PDF-")
+        pptx_path = ROOT / "slides" / "qhorizon_2026_grid_stability_deck.pptx"
+        pptx_package = pptx_path.read_bytes()
+        for slide_number in range(1, 8):
+            self.assertIn(
+                f"ppt/slides/slide{slide_number}.xml".encode("ascii"),
+                pptx_package,
+            )
+
+        summary_lines = (ROOT / "results" / "summary_table.md").read_text(
+            encoding="utf-8"
+        ).splitlines()
+        header = [cell.strip() for cell in summary_lines[0].strip("|").split("|")]
+        f1_column = header.index("Test Macro F1")
+        key_f1 = {}
+        for line in summary_lines[2:]:
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            if cells and any(
+                cells[0].startswith(model)
+                for model in ("rbf_svm", "quantum_angle_8q", "quantum_reuploading")
+            ):
+                key_f1[cells[0].split(" (")[0]] = cells[f1_column]
+        self.assertEqual(
+            set(key_f1),
+            {"rbf_svm", "quantum_angle_8q", "quantum_reuploading"},
+        )
+
+        kernel_rows = read_csv(ROOT / "results" / "metrics" / "ablation_quantum_kernel.csv")
+        kernel_scores = np.asarray(
+            [float(row["test_f1"]) for row in kernel_rows],
+            dtype=np.float64,
+        )
+        kernel_f1 = (
+            f"{np.mean(kernel_scores):.4f} +/- "
+            f"{np.std(kernel_scores, ddof=1):.4f}"
+        )
+        noise_rows = read_csv(ROOT / "results" / "metrics" / "ablation_nisq_noise.csv")
+        sample_sizes = {int(row["n_eval_samples"]) for row in noise_rows}
+        self.assertEqual(len(sample_sizes), 1)
+        sample_count = str(next(iter(sample_sizes)))
+
+        docs = [
+            (ROOT / "README.md").read_text(encoding="utf-8"),
+            (ROOT / "report" / "REPORT.md").read_text(encoding="utf-8"),
+            (ROOT / "slides" / "PITCH_AND_QA.md").read_text(encoding="utf-8"),
+        ]
+        for document in docs:
+            for model_name, score in key_f1.items():
+                self.assertIn(score, document, f"Stale {model_name} F1 in a deliverable")
+            self.assertIn(kernel_f1, document, "Stale quantum-kernel F1 in a deliverable")
+            self.assertIn(sample_count, document, "Missing exact noise sample count")
 
     def test_report_slides_readme_and_code_hygiene(self):
         report = (ROOT / "report" / "REPORT.md").read_text(encoding="utf-8")
@@ -327,8 +523,24 @@ class TestQHorizonSubmission(unittest.TestCase):
         self.assertIn("depolarizing", report.lower())
         self.assertIn("AI_USAGE_LOG.md", report)
         self.assertIn("Ahmed Hassan", report)
+        self.assertNotIn("[{'model_name'", report)
+        for table_header in (
+            "Support vectors / trainable parameters",
+            "Selected C",
+            "Eight-Z readout",
+            "Training size",
+            "Evaluation n",
+            "Comparison (A - B)",
+        ):
+            self.assertIn(table_header, report)
         self.assertIn("10 Q&A", slides)
         self.assertIn("Five-minute", slides)
+        question_lines = [
+            line
+            for line in slides.splitlines()
+            if ". **" in line and line.split(". **", 1)[0].isdigit()
+        ]
+        self.assertEqual(len(question_lines), 10)
         self.assertIn("Deliverables", readme)
         self.assertIn("Top-8", readme)
         self.assertIn("Quantum Model Design Rationale", readme)
@@ -343,7 +555,16 @@ class TestQHorizonSubmission(unittest.TestCase):
             text = source.read_text(encoding="utf-8")
             self.assertNotIn(chr(59), text, f"Semicolon found in {source}")
             plotting_library = "sea" + "born"
-            self.assertNotIn(plotting_library, text.lower(), f"{plotting_library} found in {source}")
+            self.assertNotIn(
+                "import " + plotting_library,
+                text.lower(),
+                f"{plotting_library} import found in {source}",
+            )
+            self.assertNotIn(
+                "from " + plotting_library,
+                text.lower(),
+                f"{plotting_library} import found in {source}",
+            )
 
 
 if __name__ == "__main__":

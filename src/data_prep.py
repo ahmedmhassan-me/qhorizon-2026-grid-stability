@@ -8,16 +8,66 @@ from sklearn.preprocessing import StandardScaler, MinMaxScaler
 from sklearn.feature_selection import mutual_info_classif
 
 
+def verify_existing_split(path: str) -> None:
+    expected_shapes = {
+        "X_train_std": (1200, 11),
+        "X_val_std": (300, 11),
+        "X_test_std": (500, 11),
+        "X_train_ang": (1200, 11),
+        "X_val_ang": (300, 11),
+        "X_test_ang": (500, 11),
+        "y_train": (1200,),
+        "y_val": (300,),
+        "y_test": (500,),
+    }
+    with np.load(path, allow_pickle=True) as split:
+        missing = set(expected_shapes).difference(split.files)
+        if missing:
+            raise ValueError(f"Frozen split is missing arrays: {sorted(missing)}")
+        for key, shape in expected_shapes.items():
+            values = split[key]
+            if values.shape != shape:
+                raise ValueError(
+                    f"Frozen split {key} has shape {values.shape}, expected {shape}"
+                )
+            if not np.isfinite(values).all():
+                raise ValueError(f"Frozen split {key} contains non-finite values")
+        feature_names = split["feature_names"].tolist()
+        if len(feature_names) != 11 or "stab" in feature_names or "p1" in feature_names:
+            raise ValueError("Frozen split feature names violate leakage guardrails")
+        top8 = split["top8_idx"]
+        if top8.shape != (8,) or len(set(top8.tolist())) != 8:
+            raise ValueError("Frozen split Top-8 feature indices are invalid")
+        if np.any(top8 < 0) or np.any(top8 >= len(feature_names)):
+            raise ValueError("Frozen split Top-8 feature index is out of range")
+
+
 def main():
     os.makedirs("data/processed", exist_ok=True)
     out_path = "data/processed/data_splits.npz"
     if os.path.exists(out_path):
-        print(f"Frozen split already exists and will remain byte-identical: {out_path}")
+        verify_existing_split(out_path)
+        print(
+            f"Offline-safe reuse: verified frozen split and left it byte-identical: "
+            f"{out_path}"
+        )
         return
 
     # 1. Fetch UCI Electrical Grid Stability Simulated Data (ID 471)
     print("Fetching UCI Electrical Grid Stability dataset (ID 471)...")
-    dataset = fetch_ucirepo(id=471)
+    try:
+        dataset = fetch_ucirepo(id=471)
+    except Exception as error:
+        if os.path.exists(out_path):
+            verify_existing_split(out_path)
+            print(
+                f"UCI fetch failed ({error}). Verified and retained the existing "
+                f"frozen split: {out_path}"
+            )
+            return
+        raise RuntimeError(
+            "UCI fetch failed and no frozen split is available for offline reuse"
+        ) from error
     X_df = dataset.data.features.copy()
     y_df = dataset.data.targets.copy()
 

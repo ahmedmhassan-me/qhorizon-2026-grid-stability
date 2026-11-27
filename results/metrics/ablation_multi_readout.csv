@@ -1,0 +1,4 @@
+model_name,encoding,qubits,num_features,layers,trainable_params,circuit_depth,two_qubit_gates,train_time_sec,seed,val_f1,test_acc,test_f1,test_roc_auc
+quantum_angle_8q_multi_z,angle_8q_multi_z,8,8,3,81,25,24,101.68342270000721,42,0.8147796352583587,0.796,0.7812097812097812,0.8940057846516221
+quantum_angle_8q_multi_z,angle_8q_multi_z,8,8,3,81,25,24,100.2347604999959,100,0.8533246414602347,0.84,0.8336078803307876,0.9359185299364382
+quantum_angle_8q_multi_z,angle_8q_multi_z,8,8,3,81,25,24,122.09825099998852,2026,0.8356164383561644,0.794,0.7841132504160536,0.8890178215764042
