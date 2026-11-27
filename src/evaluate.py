@@ -10,7 +10,7 @@ from sklearn.metrics import ConfusionMatrixDisplay, confusion_matrix, roc_curve,
 METRIC_COLUMNS = [
     "model_name", "model_type", "encoding", "qubits", "num_features",
     "layers", "trainable_params", "circuit_depth", "two_qubit_gates",
-    "train_time_sec", "seed", "val_f1", "test_acc", "test_f1", "test_roc_auc",
+    "train_time_sec", "selection_time_sec", "seed", "val_f1", "test_acc", "test_f1", "test_roc_auc",
 ]
 
 
@@ -42,6 +42,8 @@ def main():
         if path.endswith("master_results.csv"):
             continue
         frame = pd.read_csv(path)
+        if "selection_time_sec" not in frame.columns:
+            frame["selection_time_sec"] = 0.0
         if set(METRIC_COLUMNS).issubset(frame.columns):
             frames.append(frame)
     if not frames:

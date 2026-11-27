@@ -23,7 +23,7 @@ Validation Macro F1 selects circuit depth. Test Accuracy, Macro F1, and ROC-AUC 
 
 Training uses Adam with learning rate 0.02, binary cross-entropy, fixed seeds, mini-batches, and validation-best checkpoint restoration. Dense angle and re-uploading search L=2–3; amplitude additionally tests L=4. These ranges balance the 10-qubit/NISQ constraint against runtime; deeper or wider search remains future work.
 
-The optimizer, learning rate, batch size, and epoch limits are fixed before test evaluation. Epoch checkpoints are chosen only from validation Macro F1; test labels are used once in the final metric pass. Classical runtimes measure model fitting on fixed validation-selected hyperparameters; validation grid-search/tuning cost is reported separately from seed-level fit time.
+The optimizer, learning rate, batch size, and epoch limits are fixed before test evaluation. Epoch checkpoints are chosen only from validation Macro F1. Test metrics are computed for every candidate configuration for reproducible descriptive reporting, but test values do not drive hyperparameter or depth selection. Classical runtimes measure model fitting on fixed validation-selected hyperparameters; validation grid-search/tuning cost is reported separately from seed-level fit time.
 
 Validation selection cost (one grid-search pass): logistic regression 0.12 s, RBF-SVM 12.32 s, random forest 10.55 s, MLP 0 s. Seed-level fit time is the table runtime; selection cost is not repeated across seeds.
 
