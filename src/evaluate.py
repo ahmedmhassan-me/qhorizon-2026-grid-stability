@@ -53,6 +53,18 @@ def main():
     if "selection_time_sec" not in master.columns:
         master["selection_time_sec"] = 0.0
     master = master[METRIC_COLUMNS]
+    quantum = master[master["model_type"] == "quantum"].copy()
+    quantum_depths = best_quantum_depth(quantum)
+    for model_name, selected_depth in quantum_depths.items():
+        model_rows = quantum[quantum["model_name"] == model_name]
+        candidate_cost = (
+            model_rows.groupby("layers", as_index=False)["train_time_sec"].mean()
+            .query("layers != @selected_depth")["train_time_sec"].sum()
+        )
+        master.loc[
+            (master["model_type"] == "quantum") & (master["model_name"] == model_name),
+            "selection_time_sec",
+        ] = float(candidate_cost)
     master.to_csv("results/metrics/master_results.csv", index=False)
 
     quantum = master[master["model_type"] == "quantum"].copy()

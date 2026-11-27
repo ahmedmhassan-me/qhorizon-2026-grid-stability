@@ -27,6 +27,8 @@ The optimizer, learning rate, batch size, and epoch limits are fixed before test
 
 Validation selection cost (one grid-search pass): logistic regression 0.12 s, RBF-SVM 12.32 s, random forest 10.55 s, MLP 0 s. Seed-level fit time is the table runtime; selection cost is not repeated across seeds.
 
+Quantum depth selection cost is the total mean training time of non-selected candidate depths: amplitude 76.65 s, dense angle 71.54 s, re-uploading 126.02 s, and 8-qubit angle 95.35 s. This is additional to the selected-depth fit time in the results table.
+
 ## 3. Fair Comparison and Results
 
 The same frozen train/validation/test partitions, three seeds, and eight training-selected mutual-information features are used throughout. Classical tuning and depth selection use validation F1 only. This direct feature-to-circuit map removes the earlier 11-versus-8-feature mismatch.
