@@ -12,10 +12,10 @@ The 2,000-row frozen benchmark is stratified into 1,200 training, 300 validation
 
 ## 2. Models and Design
 
-We compare a logistic regression, RBF-SVM, random forest, and 40-parameter MLP with four variational circuits:
+We compare a logistic regression, RBF-SVM, random forest, and 31-parameter MLP with four variational circuits:
 
 - **Dense angle (6 qubits):** RY features, RZ feed-forward terms, and StronglyEntanglingLayers.
-- **Amplitude (4 qubits):** normalized 11-value state with Mottonen state preparation and repeated entangling ansatz layers.
+- **Amplitude (4 qubits):** normalized eight-value state with Mottonen state preparation and repeated entangling ansatz layers.
 - **Re-uploading (4 qubits):** RY/RZ feature uploads at each depth, with StronglyEntanglingLayers.
 - **Angle 8-qubit (8 qubits):** one wire per of eight mutual-information features selected strictly on training data.
 
@@ -29,7 +29,7 @@ The same frozen train/validation/test partitions, three seeds, and eight trainin
 |---|---:|---:|---:|---:|
 | RBF-SVM | 88.33% +/- 0.12 | 87.34% +/- 0.12 | 95.34% | 0.41 s |
 | Random forest | 87.47% +/- 0.50 | 86.16% +/- 0.59 | 94.78% +/- 0.10 | 0.94 s |
-| 40-param MLP | 82.33% +/- 1.33 | 80.92% +/- 1.16 | 89.61% +/- 0.41 | 12.56 s |
+| 31-param MLP | 82.33% +/- 1.33 | 80.92% +/- 1.16 | 89.61% +/- 0.41 | 12.56 s |
 | 8-qubit angle (L=3) | 78.67% +/- 1.29 | 76.71% +/- 1.43 | 87.34% +/- 1.99 | 149.49 s |
 | Logistic regression | 79.00% +/- 0.00 | 77.13% +/- 0.00 | 87.41% | 0.01 s |
 | Dense angle (L=3) | 76.87% +/- 1.68 | 73.94% +/- 2.17 | 84.09% +/- 1.42 | 99.93 s |

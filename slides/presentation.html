@@ -50,7 +50,7 @@ h1{font-size:100px;line-height:1.04}.dark h1{color:var(--warm)}h2{font-size:64px
   <div><div class="number">6</div><div class="label">dense angle / qubits</div></div><div><div class="number">4</div><div class="label">amplitude / qubits</div></div><div><div class="number">4</div><div class="label">re-uploading / qubits</div></div><div><div class="number">8</div><div class="label">angle 8-qubit / qubits</div></div>
 </div>
 <div class="twocol" style="height:430px;margin-top:55px"><div class="panel list"><p>RY/RZ angle encoding</p><p>Amplitude state preparation</p><p>Repeated feature re-uploading</p></div><div class="panel list"><p>Pauli-Z affine readout</p><p>Validation-only depth selection</p><p>Three fixed seeds: 42, 100, 2026</p></div></div>
-<div class="foot">Classical: logistic regression, RBF-SVM, random forest, 40-parameter MLP</div></div></section>
+<div class="foot">Classical: logistic regression, RBF-SVM, random forest, 31-parameter MLP</div></div></section>
 <section class="slide"><div class="slide-content"><div class="chrome"><span>03 / FAIRNESS</span><span>Protocol</span></div><div class="twocol" style="height:820px;align-items:center">
 <div><div class="kicker">MODEL SELECTION</div><h2>Validation first.<br><em>Test</em> later.</h2></div>
 <div class="panel list"><p>Same frozen train/validation/test rows</p><p>Classical tuning uses validation Macro F1</p><p>Circuit depth uses validation Macro F1</p><p>Test Accuracy, F1, and ROC-AUC reported only after selection</p><p>Eight-feature subset used only by the 8-qubit circuit</p></div>
@@ -59,7 +59,7 @@ h1{font-size:100px;line-height:1.04}.dark h1{color:var(--warm)}h2{font-size:64px
 <div style="margin-top:20px">
 <div class="barrow"><span>RBF-SVM</span><div class="track"><div class="bar" style="width:87.34%"></div></div><span>87.34%</span></div>
 <div class="barrow"><span>Random forest</span><div class="track"><div class="bar" style="width:86.16%"></div></div><span>86.16%</span></div>
-<div class="barrow"><span>40-param MLP</span><div class="track"><div class="bar" style="width:80.92%"></div></div><span>80.92%</span></div>
+<div class="barrow"><span>31-param MLP</span><div class="track"><div class="bar" style="width:80.92%"></div></div><span>80.92%</span></div>
 <div class="barrow"><span>Angle 8-qubit</span><div class="track"><div class="bar" style="width:76.71%"></div></div><span>76.71%</span></div>
 <div class="barrow"><span>Dense angle</span><div class="track"><div class="bar" style="width:73.94%"></div></div><span>73.94%</span></div>
 <div class="barrow"><span>Re-uploading</span><div class="track"><div class="bar" style="width:57.54%"></div></div><span>57.54%</span></div>

@@ -51,7 +51,7 @@ th { background:#eee9de; }
   <h2>Dense angle - 6 qubits</h2>
   <p>RY encodes feature values; RZ terms add a second feed-forward angle set; StronglyEntanglingLayers provide trainable entanglement. This is the clearest direct angle implementation in the benchmark.</p>
   <h2>Amplitude - 4 qubits</h2>
-  <p>A normalized 11-value vector is prepared into a four-qubit state. StronglyEntanglingLayers follow state preparation. The decomposed circuit carries substantial Mottonen state-preparation depth and CNOT count, so much of the circuit cost occurs before training.</p>
+  <p>A normalized eight-value vector is prepared into a four-qubit state. StronglyEntanglingLayers follow state preparation. The decomposed circuit carries substantial Mottonen state-preparation depth and CNOT count, so much of the circuit cost occurs before training.</p>
   <h2>Re-uploading - 4 qubits</h2>
   <p>At every depth, RY/RZ operations upload feature values before an entangling block. This tests whether repeated classical data access improves expressivity in a small ansatz.</p>
   <h2>Angle 8-qubit - 8 qubits</h2>

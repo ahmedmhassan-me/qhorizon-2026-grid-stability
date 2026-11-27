@@ -31,8 +31,8 @@ def set_seed(seed: int):
 
 class ParameterMatchedMLP(nn.Module):
     """
-    11 -> 3 -> 1 MLP = (11*3 + 3) + (3*1 + 1) = 40 trainable parameters.
-    Directly matches the parameter budget of 4- and 6-qubit VQCs (24-54 params).
+    8 -> 3 -> 1 MLP = (8*3 + 3) + (3*1 + 1) = 31 trainable parameters.
+    This compact nonlinear baseline is compared fairly on the same eight features.
     """
     def __init__(self, in_features: int = 11, hidden_dim: int = 3):
         super().__init__()

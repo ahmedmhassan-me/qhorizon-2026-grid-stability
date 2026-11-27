@@ -53,7 +53,7 @@ Every model uses the same eight-feature mutual-information subset selected on tr
 - **Amplitude:** Mottonen state preparation encodes normalized feature vectors in 4 qubits, trading exponential state capacity for substantial decomposed state-preparation depth.
 - **Re-uploading:** RY/RZ feature uploads recur before strongly entangling blocks, testing whether repeated data access improves the 4-qubit ansatz.
 - **8-qubit angle:** Eight qubits provide one rotation wire per train-selected feature, using 8-qubit-wide angle encoding.
-- **Classical baselines:** Logistic regression, RBF-SVM, random forest, and a 40-parameter MLP provide linear, kernel, nonlinear tree, and parameter-matched comparisons.
+- **Classical baselines:** Logistic regression, RBF-SVM, random forest, and a 31-parameter MLP provide linear, kernel, nonlinear tree, and compact nonlinear comparisons.
 - **Readout:** Each variational circuit uses trainable scale and bias parameters after the Pauli-Z expectation to avoid Pauli-logit saturation.
 
 ## Reproducing the Results
