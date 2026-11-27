@@ -27,7 +27,9 @@ The optimizer, learning rate, batch size, and epoch limits are fixed before test
 
 Validation selection cost (one grid-search pass): logistic regression 0.12 s, RBF-SVM 12.32 s, random forest 10.55 s, MLP 0 s. Seed-level fit time is the table runtime; selection cost is not repeated across seeds.
 
-Quantum depth selection cost is the total mean training time of non-selected candidate depths: amplitude 76.65 s, dense angle 71.54 s, re-uploading 126.02 s, and 8-qubit angle 95.35 s. This is additional to the selected-depth fit time in the results table.
+Three-seed uncertainty: random forest Macro F1 is 86.16% +/- 0.59 percentage points; RBF-SVM 85.48% +/- 0.12; 8-qubit angle 76.71% +/- 1.43; dense angle 73.94% +/- 2.17. The remaining models have seed-standard deviations reported in the summary table. These three-sample standard deviations describe repeatability within this setup, not population confidence intervals.
+
+Quantum depth selection cost is the sum of all seed-level training time for non-selected candidate depths: amplitude 229.94 s, dense angle 214.61 s, re-uploading 378.06 s, and 8-qubit angle 286.05 s. This is additional to the selected-depth fit time in the results table.
 
 ## 3. Fair Comparison and Results
 

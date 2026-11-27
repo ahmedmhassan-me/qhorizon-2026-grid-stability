@@ -58,8 +58,10 @@ def main():
     for model_name, selected_depth in quantum_depths.items():
         model_rows = quantum[quantum["model_name"] == model_name]
         candidate_cost = (
-            model_rows.groupby("layers", as_index=False)["train_time_sec"].mean()
-            .query("layers != @selected_depth")["train_time_sec"].sum()
+            model_rows.loc[
+                model_rows["layers"] != selected_depth,
+                "train_time_sec",
+            ].sum()
         )
         master.loc[
             (master["model_type"] == "quantum") & (master["model_name"] == model_name),
