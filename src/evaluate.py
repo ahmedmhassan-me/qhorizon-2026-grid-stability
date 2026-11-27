@@ -57,12 +57,7 @@ def main():
     quantum_depths = best_quantum_depth(quantum)
     for model_name, selected_depth in quantum_depths.items():
         model_rows = quantum[quantum["model_name"] == model_name]
-        candidate_cost = (
-            model_rows.loc[
-                model_rows["layers"] != selected_depth,
-                "train_time_sec",
-            ].sum()
-        )
+        candidate_cost = model_rows["train_time_sec"].sum()
         master.loc[
             (master["model_type"] == "quantum") & (master["model_name"] == model_name),
             "selection_time_sec",

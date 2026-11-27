@@ -22,6 +22,7 @@ We compare a logistic regression, RBF-SVM, random forest, and 31-parameter MLP w
 Validation Macro F1 selects circuit depth. Test Accuracy, Macro F1, and ROC-AUC are reported afterward. Every quantum circuit has trainable affine readout scale and bias parameters. Decomposed resource counts use only RX, RY, RZ, and CNOT gates.
 
 Training uses Adam with learning rate 0.02, binary cross-entropy, fixed seeds, mini-batches, and validation-best checkpoint restoration. Dense angle and re-uploading search L=2–3; amplitude additionally tests L=4. These ranges balance the 10-qubit/NISQ constraint against runtime; deeper or wider search remains future work.
+The eight-qubit circuit uses 20 epochs and batch size 32 to keep each of six seed/configuration runs tractable; the remaining quantum scripts use 25–30 epochs and batch size 64. These settings were held constant across depth candidates, and only validation Macro F1 selected the checkpoint/depth.
 
 The optimizer, learning rate, batch size, and epoch limits are fixed before test evaluation. Epoch checkpoints are chosen only from validation Macro F1. Test metrics are computed for every candidate configuration for reproducible descriptive reporting, but test values do not drive hyperparameter or depth selection. Classical runtimes measure model fitting on fixed validation-selected hyperparameters; validation grid-search/tuning cost is reported separately from seed-level fit time.
 
@@ -29,7 +30,7 @@ Validation selection cost (one grid-search pass): logistic regression 0.12 s, RB
 
 Three-seed uncertainty: random forest Macro F1 is 86.16% +/- 0.59 percentage points; RBF-SVM 85.48% +/- 0.12; 8-qubit angle 76.71% +/- 1.43; dense angle 73.94% +/- 2.17. The remaining models have seed-standard deviations reported in the summary table. These three-sample standard deviations describe repeatability within this setup, not population confidence intervals.
 
-Quantum depth selection cost is the sum of all seed-level training time for non-selected candidate depths: amplitude 229.94 s, dense angle 214.61 s, re-uploading 378.06 s, and 8-qubit angle 286.05 s. This is additional to the selected-depth fit time in the results table.
+Quantum search cost is the sum of all seed-level training time across every candidate depth: amplitude 338.48 s, dense angle 513.06 s, re-uploading 472.82 s, and 8-qubit angle 676.69 s. This full search cost is reported separately from selected-depth seed-fit time in the results table.
 
 ## 3. Fair Comparison and Results
 
