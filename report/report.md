@@ -25,20 +25,22 @@ Training uses Adam with learning rate 0.02, binary cross-entropy, fixed seeds, m
 
 The optimizer, learning rate, batch size, and epoch limits are fixed before test evaluation. Epoch checkpoints are chosen only from validation Macro F1; test labels are used once in the final metric pass. Classical runtimes measure model fitting on fixed validation-selected hyperparameters; validation grid-search/tuning cost is reported separately from seed-level fit time.
 
+Validation selection cost (one grid-search pass): logistic regression 0.12 s, RBF-SVM 12.32 s, random forest 10.55 s, MLP 0 s. Seed-level fit time is the table runtime; selection cost is not repeated across seeds.
+
 ## 3. Fair Comparison and Results
 
 The same frozen train/validation/test partitions, three seeds, and eight training-selected mutual-information features are used throughout. Classical tuning and depth selection use validation F1 only. This direct feature-to-circuit map removes the earlier 11-versus-8-feature mismatch.
 
 | Model | Accuracy | Macro F1 | ROC-AUC | Train time |
 |---|---:|---:|---:|---:|
-| RBF-SVM | 86.67% +/- 0.12 | 85.48% +/- 0.12 | 94.99% | 0.58 s |
-| Random forest | 87.47% +/- 0.50 | 86.16% +/- 0.59 | 94.78% +/- 0.10 | 0.96 s |
-| 31-param MLP | 82.33% +/- 1.33 | 80.92% +/- 1.16 | 89.61% +/- 0.41 | 23.06 s |
-| 8-qubit angle (L=3) | 78.67% +/- 1.29 | 76.71% +/- 1.43 | 87.34% +/- 1.99 | 149.49 s |
+| RBF-SVM | 86.67% +/- 0.12 | 85.48% +/- 0.12 | 94.99% | 0.61 s |
+| Random forest | 87.47% +/- 0.50 | 86.16% +/- 0.59 | 94.78% +/- 0.10 | 1.19 s |
+| 31-param MLP | 82.33% +/- 1.33 | 80.92% +/- 1.16 | 89.61% +/- 0.41 | 15.21 s |
+| 8-qubit angle (L=3) | 78.67% +/- 1.29 | 76.71% +/- 1.43 | 87.34% +/- 1.99 | 130.21 s |
 | Logistic regression | 79.00% +/- 0.00 | 77.13% +/- 0.00 | 87.41% | 0.01 s |
-| Dense angle (L=3) | 76.87% +/- 1.68 | 73.94% +/- 2.17 | 84.09% +/- 1.42 | 99.93 s |
-| Re-uploading (L=2) | 65.40% +/- 0.72 | 57.54% +/- 0.95 | 69.54% +/- 0.39 | 34.39 s |
-| Amplitude (L=3) | 65.53% +/- 0.83 | 57.21% +/- 1.58 | 68.21% +/- 0.76 | 53.03 s |
+| Dense angle (L=3) | 76.87% +/- 1.68 | 73.94% +/- 2.17 | 84.09% +/- 1.42 | 99.48 s |
+| Re-uploading (L=2) | 65.40% +/- 0.72 | 57.54% +/- 0.95 | 69.54% +/- 0.39 | 31.59 s |
+| Amplitude (L=3) | 65.53% +/- 0.83 | 57.21% +/- 1.58 | 68.21% +/- 0.76 | 36.18 s |
 
 ## 4. Insight, Limitations, and Team Use
 

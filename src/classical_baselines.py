@@ -19,7 +19,7 @@ PRED_DIR = "results/predictions"
 METRIC_COLUMNS = [
     "model_name", "model_type", "encoding", "qubits", "num_features",
     "layers", "trainable_params", "circuit_depth", "two_qubit_gates",
-    "train_time_sec", "seed", "val_f1", "test_acc", "test_f1", "test_roc_auc",
+    "train_time_sec", "selection_time_sec", "seed", "val_f1", "test_acc", "test_f1", "test_roc_auc",
 ]
 
 
@@ -51,12 +51,14 @@ def run_logistic_regression(X_train, y_train, X_val, y_val, X_test, y_test):
     # Tune C strictly on X_val
     c_grid = [0.01, 0.1, 1.0, 10.0, 100.0]
     best_c, best_val_f1 = None, -1.0
+    selection_t0 = time.perf_counter()
     for c in c_grid:
         clf = LogisticRegression(C=c, max_iter=1000, random_state=42)
         clf.fit(X_train, y_train)
         val_f1 = f1_score(y_val, clf.predict(X_val), average="macro")
         if val_f1 > best_val_f1:
             best_val_f1, best_c = val_f1, c
+    selection_time = time.perf_counter() - selection_t0
 
     print(f"[LogisticRegression] Best C={best_c} (val_f1={best_val_f1:.4f})")
 
@@ -83,6 +85,7 @@ def run_logistic_regression(X_train, y_train, X_val, y_val, X_test, y_test):
             "circuit_depth": 0,
             "two_qubit_gates": 0,
             "train_time_sec": round(train_time, 4),
+            "selection_time_sec": round(selection_time, 4),
             "seed": seed,
             "val_f1": round(val_f1, 4),
             "test_acc": round(accuracy_score(y_test, test_preds), 4),
@@ -139,6 +142,7 @@ def run_rbf_svm(X_train, y_train, X_val, y_val, X_test, y_test):
             "circuit_depth": 0,
             "two_qubit_gates": 0,
             "train_time_sec": round(train_time, 4),
+            "selection_time_sec": round(tuning_time, 4),
             "seed": seed,
             "val_f1": round(val_f1, 4),
             "test_acc": round(accuracy_score(y_test, test_preds), 4),
@@ -153,6 +157,7 @@ def run_random_forest(X_train, y_train, X_val, y_val, X_test, y_test):
     estimator_grid = [100, 200, 300]
     depth_grid = [None, 8, 16]
     best_params, best_val_f1 = None, -1.0
+    selection_t0 = time.perf_counter()
 
     for n_estimators in estimator_grid:
         for max_depth in depth_grid:
@@ -167,6 +172,7 @@ def run_random_forest(X_train, y_train, X_val, y_val, X_test, y_test):
             if val_f1 > best_val_f1:
                 best_val_f1 = val_f1
                 best_params = (n_estimators, max_depth)
+    selection_time = time.perf_counter() - selection_t0
 
     best_estimators, best_depth = best_params
     print(
@@ -202,6 +208,7 @@ def run_random_forest(X_train, y_train, X_val, y_val, X_test, y_test):
             "circuit_depth": 0,
             "two_qubit_gates": 0,
             "train_time_sec": round(train_time, 4),
+            "selection_time_sec": round(selection_time, 4),
             "seed": seed,
             "val_f1": round(val_f1, 4),
             "test_acc": round(accuracy_score(y_test, test_preds), 4),
@@ -271,6 +278,7 @@ def run_param_matched_mlp(X_train, y_train, X_val, y_val, X_test, y_test, hidden
             "circuit_depth": 0,
             "two_qubit_gates": 0,
             "train_time_sec": round(train_time, 4),
+            "selection_time_sec": 0.0,
             "seed": seed,
             "val_f1": round(best_val_f1, 4),
             "test_acc": round(accuracy_score(y_test, test_preds), 4),

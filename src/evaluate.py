@@ -47,7 +47,10 @@ def main():
     if not frames:
         raise RuntimeError("No model metric CSVs found.")
 
-    master = pd.concat(frames, ignore_index=True)[METRIC_COLUMNS]
+    master = pd.concat(frames, ignore_index=True)
+    if "selection_time_sec" not in master.columns:
+        master["selection_time_sec"] = 0.0
+    master = master[METRIC_COLUMNS]
     master.to_csv("results/metrics/master_results.csv", index=False)
 
     quantum = master[master["model_type"] == "quantum"].copy()
