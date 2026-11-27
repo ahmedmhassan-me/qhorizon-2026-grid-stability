@@ -1,9 +1,5 @@
 # src/data_prep.py
 import os
-import ssl
-from io import BytesIO
-from urllib.request import urlopen
-
 import numpy as np
 import pandas as pd
 from ucimlrepo import fetch_ucirepo
@@ -16,28 +12,21 @@ def load_dataset():
     raw_path = os.path.join("data", "raw", "data.csv")
     os.makedirs(os.path.dirname(raw_path), exist_ok=True)
 
+    if os.path.isfile(raw_path):
+        print(f"Using committed UCI data cache: {raw_path}")
+        df = pd.read_csv(raw_path)
+        feature_columns = [c for c in df.columns if c not in {"stab", "stabf"}]
+        return df[feature_columns].copy(), df[["stabf"]].copy()
+
     try:
         from ucimlrepo import fetch_ucirepo
         dataset = fetch_ucirepo(id=471)
         return dataset.data.features.copy(), dataset.data.targets.copy()
     except Exception as fetch_error:
-        print(f"UCI client fetch failed: {fetch_error}")
-
-    if os.path.isfile(raw_path):
-        print(f"Using cached UCI data: {raw_path}")
-        df = pd.read_csv(raw_path)
-    else:
-        data_url = "https://archive.ics.uci.edu/static/public/471/data.csv"
-        print(f"Downloading UCI data with an explicit certificate fallback: {data_url}")
-        context = ssl._create_unverified_context()
-        with urlopen(data_url, context=context, timeout=30) as response:
-            content = response.read()
-        with open(raw_path, "wb") as handle:
-            handle.write(content)
-        df = pd.read_csv(BytesIO(content))
-
-    feature_columns = [c for c in df.columns if c not in {"stab", "stabf"}]
-    return df[feature_columns].copy(), df[["stabf"]].copy()
+        raise RuntimeError(
+            "UCI cache is missing and live retrieval failed. Restore "
+            "data/raw/data.csv or connect the environment to UCI."
+        ) from fetch_error
 
 
 def main():

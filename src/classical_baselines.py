@@ -98,15 +98,18 @@ def run_rbf_svm(X_train, y_train, X_val, y_val, X_test, y_test):
     c_grid = [0.1, 1.0, 10.0, 50.0]
     gamma_grid = ["scale", 0.01, 0.05, 0.1, 0.5]
     best_params, best_val_f1 = None, -1.0
+    tuning_t0 = time.perf_counter()
 
     for c in c_grid:
         for g in gamma_grid:
-            clf = SVC(C=c, gamma=g, kernel="rbf", random_state=42)
+            clf = SVC(C=c, gamma=g, kernel="rbf", probability=True, random_state=42)
             clf.fit(X_train, y_train)
-            val_f1 = f1_score(y_val, clf.predict(X_val), average="macro")
+            val_probs = clf.predict_proba(X_val)[:, 1]
+            val_f1 = f1_score(y_val, (val_probs >= 0.5).astype(int), average="macro")
             if val_f1 > best_val_f1:
                 best_val_f1 = val_f1
                 best_params = (c, g)
+    tuning_time = time.perf_counter() - tuning_t0
 
     best_c, best_gamma = best_params
     print(f"[RBF-SVM] Best C={best_c}, gamma={best_gamma} (val_f1={best_val_f1:.4f})")
@@ -116,9 +119,10 @@ def run_rbf_svm(X_train, y_train, X_val, y_val, X_test, y_test):
         t0 = time.perf_counter()
         clf = SVC(C=best_c, gamma=best_gamma, kernel="rbf", probability=True, random_state=seed)
         clf.fit(X_train, y_train)
-        train_time = time.perf_counter() - t0
+        train_time = tuning_time + time.perf_counter() - t0
 
-        val_f1 = f1_score(y_val, clf.predict(X_val), average="macro")
+        val_probs = clf.predict_proba(X_val)[:, 1]
+        val_f1 = f1_score(y_val, (val_probs >= 0.5).astype(int), average="macro")
         test_probs = clf.predict_proba(X_test)[:, 1]
         test_preds = (test_probs >= 0.5).astype(int)
         num_sv = int(clf.support_vectors_.shape[0])

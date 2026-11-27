@@ -21,15 +21,17 @@ We compare a logistic regression, RBF-SVM, random forest, and 31-parameter MLP w
 
 Validation Macro F1 selects circuit depth. Test Accuracy, Macro F1, and ROC-AUC are reported afterward. Every quantum circuit has trainable affine readout scale and bias parameters. Decomposed resource counts use only RX, RY, RZ, and CNOT gates.
 
+Training uses Adam with learning rate 0.02, binary cross-entropy, fixed seeds, mini-batches, and validation-best checkpoint restoration. Dense angle and re-uploading search L=2–3; amplitude additionally tests L=4. These ranges balance the 10-qubit/NISQ constraint against runtime; deeper or wider search remains future work.
+
 ## 3. Fair Comparison and Results
 
 The same frozen train/validation/test partitions, three seeds, and eight training-selected mutual-information features are used throughout. Classical tuning and depth selection use validation F1 only. This direct feature-to-circuit map removes the earlier 11-versus-8-feature mismatch.
 
 | Model | Accuracy | Macro F1 | ROC-AUC | Train time |
 |---|---:|---:|---:|---:|
-| RBF-SVM | 88.33% +/- 0.12 | 87.34% +/- 0.12 | 95.34% | 0.45 s |
-| Random forest | 87.47% +/- 0.50 | 86.16% +/- 0.59 | 94.78% +/- 0.10 | 1.02 s |
-| 31-param MLP | 82.33% +/- 1.33 | 80.92% +/- 1.16 | 89.61% +/- 0.41 | 20.19 s |
+| RBF-SVM | 86.67% +/- 0.12 | 85.48% +/- 0.12 | 94.99% | 12.77 s |
+| Random forest | 87.47% +/- 0.50 | 86.16% +/- 0.59 | 94.78% +/- 0.10 | 1.03 s |
+| 31-param MLP | 82.33% +/- 1.33 | 80.92% +/- 1.16 | 89.61% +/- 0.41 | 25.09 s |
 | 8-qubit angle (L=3) | 78.67% +/- 1.29 | 76.71% +/- 1.43 | 87.34% +/- 1.99 | 149.49 s |
 | Logistic regression | 79.00% +/- 0.00 | 77.13% +/- 0.00 | 87.41% | 0.01 s |
 | Dense angle (L=3) | 76.87% +/- 1.68 | 73.94% +/- 2.17 | 84.09% +/- 1.42 | 99.93 s |
@@ -38,7 +40,7 @@ The same frozen train/validation/test partitions, three seeds, and eight trainin
 
 ## 4. Insight, Limitations, and Team Use
 
-The RBF-SVM is the strongest model. It improves Macro F1 by 10.63 percentage points over the best measured quantum model (8-qubit angle) and requires far less training time.
+The random forest is the strongest model on Macro F1 (86.16%). It improves by 9.45 percentage points over the best measured quantum model (8-qubit angle) and requires much less training time.
 
 The quantum results are not random: the 8-qubit angle model reaches 87.34% ROC-AUC, while amplitude and re-uploading are weaker. The 8-qubit result is consistent with direct feature-to-wire encoding, but it does not establish a quantum advantage. Expressive circuits without sufficient fit or useful inductive structure are not enough.
 

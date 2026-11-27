@@ -46,7 +46,7 @@ th { background:#eee9de; }
   <div class="footer">Ahmed Hassan, Ziad Adel, Ahmed Seif, Omar Karim / Page 1 of 4</div>
 </section>
 <section class="page">
-  <div class="kicker">APPROACH / FOUR QUANTUM ENCINGS</div>
+  <div class="kicker">APPROACH / FOUR QUANTUM ENCODINGS</div>
   <h1>How the circuits work</h1>
   <h2>Dense angle - 6 qubits</h2>
   <p>RY encodes feature values; RZ terms add a second feed-forward angle set; StronglyEntanglingLayers provide trainable entanglement. This is the clearest direct angle implementation in the benchmark.</p>
@@ -65,7 +65,7 @@ th { background:#eee9de; }
   <h1>Classical methods stay ahead</h1>
   <table>
     <tr><th>Model</th><th>Accuracy</th><th>Macro F1</th><th>ROC-AUC</th></tr>
-    <tr><td>RBF-SVM</td><td>88.33% +/- 0.12</td><td>87.34% +/- 0.12</td><td>95.34%</td></tr>
+    <tr><td>RBF-SVM</td><td>86.67% +/- 0.12</td><td>85.48% +/- 0.12</td><td>94.99%</td></tr>
     <tr><td>Random forest</td><td>87.47% +/- 0.50</td><td>86.16% +/- 0.59</td><td>94.78% +/- 0.10</td></tr>
     <tr><td>Parameter-matched MLP</td><td>82.33% +/- 1.33</td><td>80.92% +/- 1.16</td><td>89.61% +/- 0.41</td></tr>
     <tr><td>Angle 8-qubit (L=3)</td><td>78.67% +/- 1.29</td><td>76.71% +/- 1.43</td><td>87.34% +/- 1.99</td></tr>
@@ -75,13 +75,13 @@ th { background:#eee9de; }
     <tr><td>Re-uploading (L=2)</td><td>65.40% +/- 0.72</td><td>57.54% +/- 0.95</td><td>69.54% +/- 0.39</td></tr>
   </table>
   <p><b>Fairness.</b> All models use the same frozen partitions, three seeds, and eight training-selected features. Classical tuning and quantum depth selection use validation Macro F1 only.</p>
-  <p class="small"><b>Runtime:</b> RBF-SVM 0.45 s; random forest 1.02 s; MLP 20.19 s; amplitude 53.03 s; re-uploading 34.39 s; dense angle 99.93 s; 8-qubit angle 149.49 s.</p>
+  <p class="small"><b>Runtime:</b> RBF-SVM 12.77 s; random forest 1.03 s; MLP 25.09 s; amplitude 53.03 s; re-uploading 34.39 s; dense angle 99.93 s; 8-qubit angle 149.49 s.</p>
   <div class="footer">Test metrics recomputed from 42 saved probability arrays / Page 3 of 4</div>
 </section>
 <section class="page">
   <div class="kicker">TAKEAWAY / RESPONSIBLE CONCLUSION</div>
   <h1>The benchmark says “classical first”</h1>
-  <p>The RBF-SVM leads by 10.63 percentage points in Macro F1 over the best measured quantum model. It is also substantially faster. On this 2,000-row tabular problem, there is no evidence of quantum advantage.</p>
+  <p>The random forest leads by 9.45 percentage points in Macro F1 over the best measured quantum model. It is also substantially faster. On this 2,000-row tabular problem, there is no evidence of quantum advantage.</p>
   <h2>What worked</h2>
   <p>The 8-qubit angle circuit is the strongest quantum model and reaches 87.34% ROC-AUC. Preserving features as separate wires appears more effective than compressing eight features into four amplitude amplitudes.</p>
   <h2>What did not</h2>
@@ -89,6 +89,8 @@ th { background:#eee9de; }
   <h2>Team and AI use</h2>
   <p>Ahmed Hassan owns data preparation and classical baselines. Ziad Adel and Ahmed Seif implement quantum circuits. Omar Karim and Ahmed Hassan produce evaluation, figures, report, slides, and verification.</p>
   <p>Gemini and agentic coding assistants generated boilerplate, debugging, plots, report language, and verification. Humans and automated tests reviewed every metric, and all predictions were recomputed from raw probability arrays.</p>
+  <h2>Sources</h2>
+  <p>UCI dataset ID 471; PennyLane for circuits; scikit-learn and PyTorch for classical and variational training; NumPy, pandas, matplotlib, and seaborn for data, metrics, and figures.</p>
   <h2>Next experiments</h2>
   <p>Re-run classical baselines on the exact eight-feature subset, compare every circuit against matched classical parameter budgets, add noise-aware simulation, and run feature-ablation and seed-uncertainty tests.</p>
   <div class="footer">AI use and sources disclosed / Page 4 of 4</div>
