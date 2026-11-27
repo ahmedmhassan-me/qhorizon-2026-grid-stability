@@ -1,0 +1,16 @@
+# AI Tool Usage & Verification Log — Q//Horizon 2026
+
+**Project:** Quantum vs. Classical Machine Learning for Electrical Grid Stability  
+**Team:** Ahmed Hassan, Ziad Adel, Ahmed Seif, Omar Karim  
+**Dataset:** UCI Electrical Grid Stability Simulated Data (ID 471)  
+**Repository:** `https://github.com/ahmedmhassan-me/qhorizon-2026-grid-stability`
+
+In accordance with the Q//Horizon 2026 rules, AI coding and writing assistants (Gemini and agentic VS Code coding assistants) were used to accelerate boilerplate generation, debugging, plotting, and document formatting. Every experimental result, circuit metric, figure, and prediction array was produced by executing our committed Python scripts and verified independently against raw outputs.
+
+| Phase | Owner(s) | AI-Assisted Task | Human & Automated Verification |
+|---|---|---|---|
+| **1. Data Pipeline & Guardrails** | Ahmed Hassan | Drafted `src/data_prep.py` for UCI ID 471 loading, leakage removal (`stab`), collinearity removal (`p1`), stratified `1200 / 300 / 500` splitting, train-only scaling (`StandardScaler`, `MinMaxScaler([0, pi])`), and train-only Mutual Information Top-8 selection. | Verified zero NaNs, exact `11` independent features, angle bounds strictly in `[0, pi]`, and stratified class balance (`36.17% / 36.33% / 36.20%`) directly inside `data/processed/data_splits.npz`. |
+| **2. Classical Baselines** | Ahmed Hassan | Boilerplate tuning and evaluation loops in `src/classical_baselines.py` for Logistic Regression, Random Forest, RBF-SVM, and Parameter-Matched MLP (40 trainable parameters). | Verified validation-only hyperparameter selection across seeds `[42, 100, 2026]` and cross-checked all 12 classical `.npy` test prediction files against `results/metrics/master_results.csv`. |
+| **3. Quantum Circuits & Readout Upgrade** | Ziad Adel, Ahmed Seif | Implemented the 4 PennyLane + PyTorch VQCs (`quantum_angle_8q.py`, `quantum_dense_angle.py`, `quantum_amplitude.py`, `quantum_reuploading.py`), added trainable affine readout scaling (`alpha * <Z_0> + beta`) to fix Pauli-Z logit saturation, and decomposed all circuits to `{RX, RY, RZ, CNOT}`. | Verified all circuits use `<= 8` qubits (strictly under the 10-qubit limit), confirmed Mottonen state-preparation overhead (`60–73` depth, `36–44` CNOTs for `quantum_amplitude`), and validated all 30 quantum runs across 3 seeds. |
+| **4. Evaluation, Plots & Notebook** | Omar Karim, Ahmed Hassan | Styled 300-dpi benchmark figures (`fig1`–`fig4`), automated validation-based depth selection in `src/evaluate.py`, and assembled `notebooks/reproduce_all.ipynb`. | Recomputed Accuracy, Macro F1, and ROC-AUC from every saved `.npy` prediction array (0 discrepancies across all 42 runs) and executed `reproduce_all.ipynb` end-to-end with saved outputs. |
+| **5. Report, Slides & Verification Suite** | Omar Karim, Ahmed Hassan | Drafted and proofread the 4-page technical PDF report, 7-slide pitch deck (`.pptx`), Q&A prep guide, and automated `tests/test_verification.py`. | Audited every table cell, figure reference, circuit schematic, and teammate contribution against `results/metrics/master_results.csv` and ran `tests/test_verification.py` to confirm all integrity checks pass. |
