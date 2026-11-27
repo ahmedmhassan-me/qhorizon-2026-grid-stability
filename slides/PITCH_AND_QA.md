@@ -199,7 +199,7 @@ and NumPy-only verification suite are in the repository. Thank you.”
    magnitude and reports continuity-corrected chi-square plus exact binomial p.
 
 9. **What does NISQ noise reveal about amplitude state preparation?**
-   Each rate uses exactly n_eval_samples=150 cases. Depolarizing noise
+   Each rate evaluates 150 stratified test cases. Depolarizing noise
    follows decomposed CNOTs on both wires. Re-uploading, angle, and amplitude
    use 8, 24, and 44
    CNOTs respectively. Mottonen preparation adds CNOT overhead, and all three

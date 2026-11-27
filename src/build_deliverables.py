@@ -999,7 +999,7 @@ and NumPy-only verification suite are in the repository. Thank you.”
    magnitude and reports continuity-corrected chi-square plus exact binomial p.
 
 9. **What does NISQ noise reveal about amplitude state preparation?**
-   Each rate uses exactly n_eval_samples={noise_n} cases. Depolarizing noise
+   Each rate evaluates {noise_n} stratified test cases. Depolarizing noise
    follows decomposed CNOTs on both wires. Re-uploading, angle, and amplitude
    use {reupload_cnot_count}, {angle_cnot_count}, and {amplitude_cnot_count}
    CNOTs respectively. Mottonen preparation adds CNOT overhead, and all three
@@ -1949,7 +1949,7 @@ def build_pptx(data):
     }
     _add_text(
         slide,
-        "Paired 3-seed ensemble bootstrap & exact McNemar tests (8 key pairs of 11)",
+        "Paired 3-seed ensemble bootstrap & exact McNemar tests (3 key pairs of 11)",
         0.6,
         4.98,
         12.1,
@@ -2045,7 +2045,7 @@ def build_pptx(data):
     _add_picture_fit(slide, "figures/fig3_runtime_and_efficiency.png", 8.0, 1.3, 4.9, 3.25)
     _add_text(
         slide,
-        f"Same stratified subset: {noise_n} stratified test cases.\n"
+        f"{noise_n} stratified test cases (same subset across circuits).\n"
         f"At p={noise_max:g}, re-upload F1={float(reupload_noisy['test_f1']):.4f}, "
         f"angle F1={float(angle_noisy['test_f1']):.4f}, "
         f"amplitude F1={float(amplitude_noisy['test_f1']):.4f}.\n"
@@ -2056,10 +2056,10 @@ def build_pptx(data):
         f"amplitude={int(amplitude_noisy['two_qubit_gates'])}.\n"
         "Idealized channel only. Not hardware characterization.",
         8.15,
-        4.9,
+        4.8,
         4.6,
-        1.5,
-        15,
+        2.25,
+        13,
         COLORS["navy"],
         True,
     )
