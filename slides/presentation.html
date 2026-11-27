@@ -53,7 +53,7 @@ h1{font-size:100px;line-height:1.04}.dark h1{color:var(--warm)}h2{font-size:64px
 <div class="foot">Classical: logistic regression, RBF-SVM, random forest, 31-parameter MLP</div></div></section>
 <section class="slide"><div class="slide-content"><div class="chrome"><span>03 / FAIRNESS</span><span>Protocol</span></div><div class="twocol" style="height:820px;align-items:center">
 <div><div class="kicker">MODEL SELECTION</div><h2>Validation first.<br><em>Test</em> later.</h2></div>
-<div class="panel list"><p>Same frozen train/validation/test rows</p><p>Classical tuning uses validation Macro F1</p><p>Circuit depth uses validation Macro F1</p><p>Test Accuracy, F1, and ROC-AUC reported only after selection</p><p>Eight-feature subset used only by the 8-qubit circuit</p></div>
+<div class="panel list"><p>Same frozen train/validation/test rows</p><p>Classical tuning uses validation Macro F1</p><p>Circuit depth uses validation Macro F1</p><p>Test Accuracy, F1, and ROC-AUC reported only after selection</p><p>Same eight training-selected features used by every model</p></div>
 </div><div class="foot">Saved test probabilities allow every metric to be recomputed</div></div></section>
 <section class="slide dark"><div class="slide-content"><div class="chrome"><span>04 / RESULTS</span><span>Macro F1</span></div><h2 style="margin:50px 0 32px">The classical models <em>win</em></h2>
 <div style="margin-top:20px">
@@ -74,7 +74,7 @@ h1{font-size:100px;line-height:1.04}.dark h1{color:var(--warm)}h2{font-size:64px
 </div><p class="lead" style="max-width:1450px;margin-top:62px">Quantum is slower and less accurate here. That result is useful: circuit complexity alone does not create an advantage.</p><div class="foot">RBF-SVM: 0.41 s mean training time / Quantum: 34.39 s to 149.49 s</div></div></section>
 <section class="slide"><div class="slide-content"><div class="chrome"><span>07 / NEXT</span><span>Questions</span></div><div class="twocol" style="height:820px;align-items:center">
 <div><div class="kicker">NEXT EXPERIMENTS</div><h2>More controlled,<br>not more <em>complex</em></h2></div>
-<div class="panel list"><p>Classical baselines on the exact eight-feature subset</p><p>Parameter and circuit-budget matches</p><p>Noise-aware simulator and hardware-feasible depth</p><p>Feature ablations and seed uncertainty</p></div>
+<div class="panel list"><p>Additional feature-count ablations</p><p>Parameter and circuit-budget matches</p><p>Noise-aware simulator and hardware-feasible depth</p><p>Feature ablations and seed uncertainty</p></div>
 </div><div class="foot">AI use and team contributions are documented in AI_USAGE_LOG.md and the report</div></div></section>
 </main></div>
 <div class="edit-hotzone"></div><button class="edit-toggle" id="editToggle">Edit (E)</button>
