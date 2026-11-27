@@ -67,7 +67,7 @@ def train_one(seed, X_train, y_train, X_val, y_val, X_test, y_test, layers, epoc
         for wire in range(6):
             qml.RY(features[..., wire], wires=wire)
         for wire in range(5):
-            qml.RZ(features[..., 6 + wire], wires=wire)
+            qml.RZ(features[..., (6 + wire) % 8], wires=wire)
         qml.StronglyEntanglingLayers(weights, wires=range(6))
         return qml.expval(qml.PauliZ(0))
 
@@ -130,7 +130,7 @@ def train_one(seed, X_train, y_train, X_val, y_val, X_test, y_test, layers, epoc
         "model_type": "quantum",
         "encoding": "dense_angle",
         "qubits": 6,
-        "num_features": 11,
+        "num_features": 8,
         "layers": layers,
         "trainable_params": int(weights.numel()) + 2,
         "circuit_depth": depth,
@@ -149,9 +149,10 @@ def main():
     os.makedirs("results/metrics", exist_ok=True)
     os.makedirs(FIG_DIR, exist_ok=True)
     data = np.load("data/processed/data_splits.npz", allow_pickle=True)
-    X_train = data["X_train_ang"]
-    X_val = data["X_val_ang"]
-    X_test = data["X_test_ang"]
+    top8_idx = data["top8_idx"]
+    X_train = data["X_train_ang"][:, top8_idx]
+    X_val = data["X_val_ang"][:, top8_idx]
+    X_test = data["X_test_ang"][:, top8_idx]
     y_train, y_val, y_test = data["y_train"], data["y_val"], data["y_test"]
 
     rows = []

@@ -283,7 +283,12 @@ def main():
     os.makedirs(PRED_DIR, exist_ok=True)
 
     data = np.load("data/processed/data_splits.npz", allow_pickle=True)
-    X_train, X_val, X_test = data["X_train_std"], data["X_val_std"], data["X_test_std"]
+    top8_idx = data["top8_idx"]
+    X_train, X_val, X_test = (
+        data["X_train_std"][:, top8_idx],
+        data["X_val_std"][:, top8_idx],
+        data["X_test_std"][:, top8_idx],
+    )
     y_train, y_val, y_test = data["y_train"], data["y_val"], data["y_test"]
 
     all_rows = []

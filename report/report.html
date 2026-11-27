@@ -65,25 +65,25 @@ th { background:#eee9de; }
   <h1>Classical methods stay ahead</h1>
   <table>
     <tr><th>Model</th><th>Accuracy</th><th>Macro F1</th><th>ROC-AUC</th></tr>
-    <tr><td>RBF-SVM</td><td>91.73% +/- 0.12</td><td>91.10% +/- 0.13</td><td>97.76%</td></tr>
-    <tr><td>Random forest</td><td>89.13% +/- 0.31</td><td>87.84% +/- 0.29</td><td>96.77% +/- 0.14</td></tr>
-    <tr><td>Parameter-matched MLP</td><td>84.60% +/- 2.12</td><td>83.22% +/- 2.21</td><td>91.17% +/- 0.69</td></tr>
+    <tr><td>RBF-SVM</td><td>88.33% +/- 0.12</td><td>87.34% +/- 0.12</td><td>95.34%</td></tr>
+    <tr><td>Random forest</td><td>87.47% +/- 0.50</td><td>86.16% +/- 0.59</td><td>94.78% +/- 0.10</td></tr>
+    <tr><td>Parameter-matched MLP</td><td>82.33% +/- 1.33</td><td>80.92% +/- 1.16</td><td>89.61% +/- 0.41</td></tr>
     <tr><td>Angle 8-qubit (L=3)</td><td>78.67% +/- 1.29</td><td>76.71% +/- 1.43</td><td>87.34% +/- 1.99</td></tr>
-    <tr><td>Logistic regression</td><td>81.00%</td><td>79.31%</td><td>88.57%</td></tr>
-    <tr><td>Dense angle (L=3)</td><td>70.27% +/- 0.90</td><td>62.41% +/- 3.08</td><td>75.61% +/- 1.79</td></tr>
-    <tr><td>Amplitude (L=4)</td><td>67.87% +/- 0.99</td><td>60.66% +/- 1.18</td><td>73.22% +/- 2.15</td></tr>
-    <tr><td>Re-uploading (L=3)</td><td>62.97% +/- 1.03</td><td>50.28% +/- 2.27</td><td>58.65% +/- 2.72</td></tr>
+    <tr><td>Logistic regression</td><td>79.00%</td><td>77.13%</td><td>87.41%</td></tr>
+    <tr><td>Dense angle (L=3)</td><td>76.87% +/- 1.68</td><td>73.94% +/- 2.17</td><td>84.09% +/- 1.42</td></tr>
+    <tr><td>Amplitude (L=3)</td><td>65.53% +/- 0.83</td><td>57.21% +/- 1.58</td><td>68.21% +/- 0.76</td></tr>
+    <tr><td>Re-uploading (L=2)</td><td>65.40% +/- 0.72</td><td>57.54% +/- 0.95</td><td>69.54% +/- 0.39</td></tr>
   </table>
-  <p><b>Fairness.</b> All models use the same frozen partitions and three seeds. Classical tuning and quantum depth selection use validation Macro F1 only. The 8-qubit model alone uses eight training-selected features to satisfy one-feature-per-wire geometry.</p>
-  <p class="small"><b>Runtime:</b> RBF-SVM 0.20 s; random forest 0.29 s; MLP 4.58 s; amplitude 18.70 s; re-uploading 28.05 s; dense angle 40.01 s; 8-qubit angle 58.54 s.</p>
+  <p><b>Fairness.</b> All models use the same frozen partitions, three seeds, and eight training-selected features. Classical tuning and quantum depth selection use validation Macro F1 only.</p>
+  <p class="small"><b>Runtime:</b> RBF-SVM 0.41 s; random forest 0.94 s; MLP 12.56 s; amplitude 53.03 s; re-uploading 34.39 s; dense angle 99.93 s; 8-qubit angle 149.49 s.</p>
   <div class="footer">Test metrics recomputed from 42 saved probability arrays / Page 3 of 4</div>
 </section>
 <section class="page">
   <div class="kicker">TAKEAWAY / RESPONSIBLE CONCLUSION</div>
   <h1>The benchmark says “classical first”</h1>
-  <p>The RBF-SVM leads by 14.39 percentage points in Macro F1 over the best measured quantum model. It is also substantially faster. On this 2,000-row tabular problem, there is no evidence of quantum advantage.</p>
+  <p>The RBF-SVM leads by 10.63 percentage points in Macro F1 over the best measured quantum model. It is also substantially faster. On this 2,000-row tabular problem, there is no evidence of quantum advantage.</p>
   <h2>What worked</h2>
-  <p>The 8-qubit angle circuit is the strongest quantum model and reaches 87.34% ROC-AUC. Preserving features as separate wires appears more effective than compressing 11 features into four amplitude amplitudes.</p>
+  <p>The 8-qubit angle circuit is the strongest quantum model and reaches 87.34% ROC-AUC. Preserving features as separate wires appears more effective than compressing eight features into four amplitude amplitudes.</p>
   <h2>What did not</h2>
   <p>Amplitude encoding pays heavy state-preparation cost. Re-uploading underfits or trains poorly across seeds. Larger circuit depth is not itself a useful complexity measure.</p>
   <h2>Team and AI use</h2>

@@ -57,12 +57,12 @@ h1{font-size:100px;line-height:1.04}.dark h1{color:var(--warm)}h2{font-size:64px
 </div><div class="foot">Saved test probabilities allow every metric to be recomputed</div></div></section>
 <section class="slide dark"><div class="slide-content"><div class="chrome"><span>04 / RESULTS</span><span>Macro F1</span></div><h2 style="margin:50px 0 32px">The classical models <em>win</em></h2>
 <div style="margin-top:20px">
-<div class="barrow"><span>RBF-SVM</span><div class="track"><div class="bar" style="width:91.1%"></div></div><span>91.10%</span></div>
-<div class="barrow"><span>Random forest</span><div class="track"><div class="bar" style="width:87.84%"></div></div><span>87.84%</span></div>
-<div class="barrow"><span>40-param MLP</span><div class="track"><div class="bar" style="width:83.22%"></div></div><span>83.22%</span></div>
+<div class="barrow"><span>RBF-SVM</span><div class="track"><div class="bar" style="width:87.34%"></div></div><span>87.34%</span></div>
+<div class="barrow"><span>Random forest</span><div class="track"><div class="bar" style="width:86.16%"></div></div><span>86.16%</span></div>
+<div class="barrow"><span>40-param MLP</span><div class="track"><div class="bar" style="width:80.92%"></div></div><span>80.92%</span></div>
 <div class="barrow"><span>Angle 8-qubit</span><div class="track"><div class="bar" style="width:76.71%"></div></div><span>76.71%</span></div>
-<div class="barrow"><span>Dense angle</span><div class="track"><div class="bar" style="width:62.41%"></div></div><span>62.41%</span></div>
-<div class="barrow"><span>Amplitude</span><div class="track"><div class="bar" style="width:60.66%"></div></div><span>60.66%</span></div>
+<div class="barrow"><span>Dense angle</span><div class="track"><div class="bar" style="width:73.94%"></div></div><span>73.94%</span></div>
+<div class="barrow"><span>Re-uploading</span><div class="track"><div class="bar" style="width:57.54%"></div></div><span>57.54%</span></div>
 </div><div class="foot">Test Macro F1 / mean across three fixed seeds</div></div></section>
 <section class="slide"><div class="slide-content"><div class="chrome"><span>05 / WHAT CHANGED</span><span>Encoding insight</span></div><div class="twocol" style="height:820px;align-items:center">
 <div><div class="kicker">THE LEADER</div><div class="hero-number">87.34</div><p class="lead">ROC-AUC for the 8-qubit angle model.</p></div>
@@ -70,8 +70,8 @@ h1{font-size:100px;line-height:1.04}.dark h1{color:var(--warm)}h2{font-size:64px
 </div><div class="foot">Separate wires preserve features; amplitude compression comes with state-preparation overhead</div></div></section>
 <section class="slide dark"><div class="slide-content"><div class="chrome"><span>06 / HONEST TAKEAWAY</span><span>Conclusion</span></div><h2 style="margin-top:90px">There is no quantum advantage<br><em>in this benchmark</em></h2>
 <div class="statgrid" style="grid-template-columns:repeat(3,1fr)">
-<div><div class="number">91.10</div><div class="label">RBF-SVM / Macro F1</div></div><div><div class="number">76.71</div><div class="label">best quantum / Macro F1</div></div><div><div class="number">14.39</div><div class="label">percentage-point gap</div></div>
-</div><p class="lead" style="max-width:1450px;margin-top:62px">Quantum is slower and less accurate here. That result is useful: circuit complexity alone does not create an advantage.</p><div class="foot">RBF-SVM: 0.20 s mean training time / Quantum: 18.70 s to 58.54 s</div></div></section>
+<div><div class="number">87.34</div><div class="label">RBF-SVM / Macro F1</div></div><div><div class="number">76.71</div><div class="label">best quantum / Macro F1</div></div><div><div class="number">10.63</div><div class="label">percentage-point gap</div></div>
+</div><p class="lead" style="max-width:1450px;margin-top:62px">Quantum is slower and less accurate here. That result is useful: circuit complexity alone does not create an advantage.</p><div class="foot">RBF-SVM: 0.41 s mean training time / Quantum: 34.39 s to 149.49 s</div></div></section>
 <section class="slide"><div class="slide-content"><div class="chrome"><span>07 / NEXT</span><span>Questions</span></div><div class="twocol" style="height:820px;align-items:center">
 <div><div class="kicker">NEXT EXPERIMENTS</div><h2>More controlled,<br>not more <em>complex</em></h2></div>
 <div class="panel list"><p>Classical baselines on the exact eight-feature subset</p><p>Parameter and circuit-budget matches</p><p>Noise-aware simulator and hardware-feasible depth</p><p>Feature ablations and seed uncertainty</p></div>

@@ -45,7 +45,7 @@ Can a variational quantum classifier learn to distinguish stable from unstable g
 - All seeds are fixed to 42, 100, and 2026.
 - Quantum circuits are verified in `{RX, RY, RZ, CNOT}` decomposition with no more than 10 qubits.
 
-The 8-qubit angle model uses an 8-feature mutual-information subset selected on training data only. The other quantum and classical models use the full 11-feature cleaned input. This is an explicit circuit-budget constraint, not a hidden test-set selection.
+Every model uses the same eight-feature mutual-information subset selected on training data only. This makes the classical and quantum comparisons equivalent while preserving the 8-qubit circuit as a direct feature-to-wire map.
 
 ## Key Design Choices
 
@@ -82,11 +82,11 @@ python -m pytest tests/test_verification.py -v
 
 | Model | Test Accuracy | Test Macro F1 | Test ROC-AUC | Runtime (s) |
 |---|---:|---:|---:|---:|
-| logistic_regression | 0.8100 +/- 0.0000 | 0.7931 +/- 0.0000 | 0.8857 +/- 0.0000 | 0.00 |
-| rbf_svm | 0.9173 +/- 0.0012 | 0.9110 +/- 0.0013 | 0.9776 +/- 0.0000 | 0.20 |
-| random_forest | 0.8913 +/- 0.0031 | 0.8784 +/- 0.0029 | 0.9677 +/- 0.0014 | 0.29 |
-| param_matched_mlp | 0.8460 +/- 0.0212 | 0.8322 +/- 0.0221 | 0.9117 +/- 0.0069 | 4.58 |
-| quantum_amplitude (L=4) | 0.6787 +/- 0.0099 | 0.6066 +/- 0.0118 | 0.7322 +/- 0.0215 | 18.70 |
-| quantum_angle_8q (L=3) | 0.7867 +/- 0.0129 | 0.7671 +/- 0.0143 | 0.8734 +/- 0.0199 | 58.54 |
-| quantum_dense_angle (L=3) | 0.7027 +/- 0.0090 | 0.6243 +/- 0.0308 | 0.7561 +/- 0.0179 | 40.01 |
-| quantum_reuploading (L=3) | 0.6293 +/- 0.0103 | 0.5028 +/- 0.0272 | 0.5865 +/- 0.0183 | 28.05 |
+| logistic_regression | 0.7900 +/- 0.0000 | 0.7713 +/- 0.0000 | 0.8741 +/- 0.0000 | 0.01 |
+| rbf_svm | 0.8833 +/- 0.0012 | 0.8734 +/- 0.0012 | 0.9534 +/- 0.0000 | 0.41 |
+| random_forest | 0.8747 +/- 0.0050 | 0.8616 +/- 0.0059 | 0.9478 +/- 0.0010 | 0.94 |
+| param_matched_mlp | 0.8233 +/- 0.0133 | 0.8092 +/- 0.0116 | 0.8961 +/- 0.0041 | 12.56 |
+| quantum_amplitude (L=3) | 0.6553 +/- 0.0083 | 0.5721 +/- 0.0158 | 0.6821 +/- 0.0076 | 53.03 |
+| quantum_angle_8q (L=3) | 0.7867 +/- 0.0129 | 0.7671 +/- 0.0143 | 0.8734 +/- 0.0199 | 149.49 |
+| quantum_dense_angle (L=3) | 0.7687 +/- 0.0168 | 0.7394 +/- 0.0217 | 0.8409 +/- 0.0142 | 99.93 |
+| quantum_reuploading (L=2) | 0.6540 +/- 0.0072 | 0.5754 +/- 0.0095 | 0.6954 +/- 0.0039 | 34.39 |

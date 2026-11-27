@@ -35,8 +35,8 @@ def run(seed,l,Xtr,ytr,Xva,yva,Xte,yte,epochs=25,batch=64,lr=.02):
     def circuit(x,w):
         for block in range(l):
             for q in range(4):
-                qml.RY(x[..., (block*3+q)%11],wires=q)
-                qml.RZ(x[..., (block*3+q+4)%11],wires=q)
+                qml.RY(x[..., (block*3+q)%8],wires=q)
+                qml.RZ(x[..., (block*3+q+4)%8],wires=q)
             qml.StronglyEntanglingLayers(w[block:block+1],wires=range(4))
         return qml.expval(qml.PauliZ(0))
     opt=torch.optim.Adam([w,scale,bias],lr=lr); loss_fn=torch.nn.BCEWithLogitsLoss()
@@ -58,10 +58,10 @@ def run(seed,l,Xtr,ytr,Xva,yva,Xte,yte,epochs=25,batch=64,lr=.02):
     depth,cnot=specs(qml.specs(decomposed,level="device")(torch.zeros(1,11,dtype=torch.float32),w))
     print(f"[Reuploading] decomposed L={l}: depth={depth}, two_qubit_gates={cnot}")
     fig,_=qml.draw_mpl(circuit)(torch.zeros(11,dtype=torch.float32),w);fig.savefig(f"{FIG_DIR}/circuit_{name}.png",dpi=300,bbox_inches="tight");plt.close(fig)
-    return {"model_name":name,"model_type":"quantum","encoding":"angle_reuploading","qubits":4,"num_features":11,"layers":l,"trainable_params":w.numel()+2,"circuit_depth":depth,"two_qubit_gates":cnot,"train_time_sec":round(elapsed,4),"seed":seed,"val_f1":round(best,4),"test_acc":round(accuracy_score(yte,pred),4),"test_f1":round(f1_score(yte,pred,average="macro"),4),"test_roc_auc":round(roc_auc_score(yte,tp),4)}
+    return {"model_name":name,"model_type":"quantum","encoding":"angle_reuploading","qubits":4,"num_features":8,"layers":l,"trainable_params":w.numel()+2,"circuit_depth":depth,"two_qubit_gates":cnot,"train_time_sec":round(elapsed,4),"seed":seed,"val_f1":round(best,4),"test_acc":round(accuracy_score(yte,pred),4),"test_f1":round(f1_score(yte,pred,average="macro"),4),"test_roc_auc":round(roc_auc_score(yte,tp),4)}
 def main():
     os.makedirs(PRED_DIR,exist_ok=True);os.makedirs("results/metrics",exist_ok=True);os.makedirs(FIG_DIR,exist_ok=True)
-    d=np.load("data/processed/data_splits.npz",allow_pickle=True);Xtr=d["X_train_ang"];Xva=d["X_val_ang"];Xte=d["X_test_ang"];ytr=d["y_train"];yva=d["y_val"];yte=d["y_test"]
+    d=np.load("data/processed/data_splits.npz",allow_pickle=True);idx=d["top8_idx"];Xtr=d["X_train_ang"][:,idx];Xva=d["X_val_ang"][:,idx];Xte=d["X_test_ang"][:,idx];ytr=d["y_train"];yva=d["y_val"];yte=d["y_test"]
     rows=[]
     for l in LAYERS:
         for s in SEEDS:
