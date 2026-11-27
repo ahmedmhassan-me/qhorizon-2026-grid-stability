@@ -1,40 +1,94 @@
-"""
-Automated integrity and reproducibility verification suite for Q//Horizon 2026.
+"""Stdlib-based integrity checks for the Q//Horizon benchmark outputs."""
 
-Verifies frozen splits, leakage guardrails, 10-qubit NISQ limits, decomposed gate
-counts, exact metric consistency across all 42 saved prediction arrays, and
-presence of all required figures and executed notebook outputs—without retraining.
-
-Run with either:
-    python tests/test_verification.py
-    pytest tests/test_verification.py -v
-"""
+import csv
 import json
+import math
 import unittest
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
-from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-DATA_NPZ = REPO_ROOT / "data" / "processed" / "data_splits.npz"
-MASTER_CSV = REPO_ROOT / "results" / "metrics" / "master_results.csv"
-PREDS_DIR = REPO_ROOT / "results" / "predictions"
-FIGURES_DIR = REPO_ROOT / "figures"
-NOTEBOOK_PATH = REPO_ROOT / "notebooks" / "reproduce_all.ipynb"
 
-EXPECTED_FEATURES = [
-    "tau1", "tau2", "tau3", "tau4",
-    "p2", "p3", "p4",
-    "g1", "g2", "g3", "g4",
+ROOT = Path(__file__).resolve().parent.parent
+DATA_PATH = ROOT / "data" / "processed" / "data_splits.npz"
+MASTER_PATH = ROOT / "results" / "metrics" / "master_results.csv"
+PREDICTIONS = ROOT / "results" / "predictions"
+SEEDS = {42, 100, 2026}
+FEATURES = [
+    "tau1",
+    "tau2",
+    "tau3",
+    "tau4",
+    "p2",
+    "p3",
+    "p4",
+    "g1",
+    "g2",
+    "g3",
+    "g4",
 ]
-EXPECTED_SEEDS = {42, 100, 2026}
+
+
+def read_csv(path):
+    with path.open(newline="", encoding="utf-8") as handle:
+        return list(csv.DictReader(handle))
+
+
+def calc_accuracy(y_true, y_pred):
+    y_true = np.asarray(y_true)
+    y_pred = np.asarray(y_pred)
+    if y_true.shape != y_pred.shape or y_true.size == 0:
+        raise ValueError("y_true and y_pred must have the same non-empty shape")
+    return float(np.mean(y_true == y_pred))
+
+
+def calc_macro_f1(y_true, y_pred):
+    y_true = np.asarray(y_true)
+    y_pred = np.asarray(y_pred)
+    if y_true.shape != y_pred.shape or y_true.size == 0:
+        raise ValueError("y_true and y_pred must have the same non-empty shape")
+    f1_scores = []
+    labels = np.unique(np.concatenate((y_true, y_pred)))
+    for label in labels:
+        true_positive = int(np.sum((y_true == label) & (y_pred == label)))
+        false_positive = int(np.sum((y_true != label) & (y_pred == label)))
+        false_negative = int(np.sum((y_true == label) & (y_pred != label)))
+        denominator = 2 * true_positive + false_positive + false_negative
+        f1_scores.append(2 * true_positive / denominator if denominator else 0.0)
+    return float(np.mean(f1_scores))
+
+
+def calc_roc_auc(y_true, y_score):
+    y_true = np.asarray(y_true)
+    y_score = np.asarray(y_score, dtype=np.float64)
+    if y_true.shape != y_score.shape or y_true.size == 0:
+        raise ValueError("y_true and y_score must have the same non-empty shape")
+    positive = y_true == 1
+    positive_count = int(np.sum(positive))
+    negative_count = len(y_true) - positive_count
+    if positive_count == 0 or negative_count == 0:
+        raise ValueError("ROC-AUC requires both classes")
+    order = np.argsort(y_score, kind="mergesort")
+    sorted_scores = y_score[order]
+    ranks = np.empty(len(y_score), dtype=np.float64)
+    start = 0
+    while start < len(sorted_scores):
+        end = start + 1
+        while end < len(sorted_scores) and sorted_scores[end] == sorted_scores[start]:
+            end += 1
+        average_rank = ((start + 1) + end) / 2.0
+        ranks[order[start:end]] = average_rank
+        start = end
+    rank_sum = float(np.sum(ranks[positive]))
+    auc = (
+        rank_sum - positive_count * (positive_count + 1) / 2.0
+    ) / (positive_count * negative_count)
+    return float(auc)
 
 
 class TestQHorizonSubmission(unittest.TestCase):
-    def test_required_deliverables_exist(self):
-        required_files = [
+    def test_required_deliverables_and_checkpoints_exist(self):
+        required = [
             "README.md",
             "requirements.txt",
             "AI_USAGE_LOG.md",
@@ -46,13 +100,19 @@ class TestQHorizonSubmission(unittest.TestCase):
             "results/metrics/quantum_dense_angle.csv",
             "results/metrics/quantum_amplitude.csv",
             "results/metrics/quantum_reuploading.csv",
+            "results/metrics/ablation_top8_control.csv",
+            "results/metrics/ablation_nisq_noise.csv",
             "notebooks/reproduce_all.ipynb",
+            "report/REPORT.md",
+            "slides/PITCH_AND_QA.md",
             "src/data_prep.py",
             "src/classical_baselines.py",
             "src/quantum_angle_8q.py",
             "src/quantum_dense_angle.py",
             "src/quantum_amplitude.py",
             "src/quantum_reuploading.py",
+            "src/quantum_utils.py",
+            "src/ablations.py",
             "src/evaluate.py",
             "figures/circuit_quantum_angle_8q.png",
             "figures/circuit_quantum_dense_angle.png",
@@ -62,116 +122,228 @@ class TestQHorizonSubmission(unittest.TestCase):
             "figures/fig2_model_comparison_bar.png",
             "figures/fig3_runtime_and_efficiency.png",
             "figures/fig4_roc_and_confusion.png",
+            "figures/fig5_nisq_noise_and_ablations.png",
         ]
-        missing = [f for f in required_files if not (REPO_ROOT / f).is_file()]
+        missing = [item for item in required if not (ROOT / item).is_file()]
         self.assertEqual(missing, [], f"Missing required files: {missing}")
+        for deliverable in ("report/REPORT.md", "slides/PITCH_AND_QA.md"):
+            path = ROOT / deliverable
+            self.assertGreater(path.stat().st_size, 0, f"Empty deliverable: {path}")
 
-    def test_no_data_leakage_and_feature_guardrails(self):
-        data = np.load(DATA_NPZ, allow_pickle=True)
-        feat_names = data["feature_names"].tolist()
-        self.assertNotIn("stab", feat_names, "Target-leaking column 'stab' must be dropped")
-        self.assertNotIn("p1", feat_names, "Collinear column 'p1' must be dropped")
-        self.assertEqual(feat_names, EXPECTED_FEATURES)
+        model_names = {
+            "quantum_angle_8q": (2, 3),
+            "quantum_dense_angle": (2, 3),
+            "quantum_amplitude": (2, 3, 4),
+            "quantum_reuploading": (2, 3, 4),
+        }
+        checkpoints = list((ROOT / "results" / "models").glob("*.pt"))
+        self.assertEqual(len(checkpoints), 30)
+        for model, depths in model_names.items():
+            for depth in depths:
+                for seed in SEEDS:
+                    path = ROOT / "results" / "models" / f"{model}_L{depth}_seed{seed}.pt"
+                    self.assertTrue(path.is_file(), f"Missing checkpoint: {path}")
 
-        top8_idx = data["top8_idx"].tolist()
-        self.assertEqual(len(top8_idx), 8)
-        self.assertEqual(len(set(top8_idx)), 8)
-        self.assertTrue(all(0 <= idx < 11 for idx in top8_idx))
+    def test_split_integrity_and_preprocessing_guardrails(self):
+        data = np.load(DATA_PATH, allow_pickle=True)
+        names = data["feature_names"].tolist()
+        self.assertEqual(names, FEATURES)
+        self.assertNotIn("stab", names)
+        self.assertNotIn("p1", names)
+        self.assertEqual(data["top8_idx"].shape, (8,))
+        self.assertEqual(len(set(data["top8_idx"].tolist())), 8)
 
-        for key in ("X_train_std", "X_val_std", "X_test_std", "X_train_ang", "X_val_ang", "X_test_ang"):
-            arr = data[key]
-            self.assertFalse(np.isnan(arr).any(), f"NaNs detected in {key}")
-            self.assertFalse(np.isinf(arr).any(), f"Infs detected in {key}")
-
-    def test_frozen_splits_stratification_and_angle_bounds(self):
-        data = np.load(DATA_NPZ, allow_pickle=True)
-        self.assertEqual(data["X_train_std"].shape, (1200, 11))
-        self.assertEqual(data["X_val_std"].shape, (300, 11))
-        self.assertEqual(data["X_test_std"].shape, (500, 11))
-        self.assertEqual(data["X_train_ang"].shape, (1200, 11))
-        self.assertEqual(data["X_val_ang"].shape, (300, 11))
-        self.assertEqual(data["X_test_ang"].shape, (500, 11))
-
-        for split in ("y_train", "y_val", "y_test"):
-            y = data[split]
-            self.assertEqual(set(np.unique(y)), {0, 1})
-            pos_rate = float(y.mean())
-            self.assertAlmostEqual(pos_rate, 0.362, delta=0.015, msg=f"{split} balance drifted: {pos_rate:.4f}")
-
+        expected_shapes = {
+            "X_train_std": (1200, 11),
+            "X_val_std": (300, 11),
+            "X_test_std": (500, 11),
+            "X_train_ang": (1200, 11),
+            "X_val_ang": (300, 11),
+            "X_test_ang": (500, 11),
+        }
+        for key, shape in expected_shapes.items():
+            array = data[key]
+            self.assertEqual(array.shape, shape)
+            self.assertTrue(np.isfinite(array).all(), f"Nonfinite values in {key}")
         for key in ("X_train_ang", "X_val_ang", "X_test_ang"):
-            arr = data[key]
-            self.assertGreaterEqual(float(arr.min()), -1e-5, f"{key} min below 0")
-            self.assertLessEqual(float(arr.max()), float(np.pi) + 1e-5, f"{key} max above pi")
+            self.assertGreaterEqual(float(np.min(data[key])), -1e-5)
+            self.assertLessEqual(float(np.max(data[key])), float(np.pi) + 1e-5)
 
-    def test_master_results_completeness_and_nisq_constraints(self):
-        df = pd.read_csv(MASTER_CSV)
-        self.assertEqual(len(df), 42, f"Expected 42 rows (14 configs x 3 seeds), got {len(df)}")
-        self.assertFalse(df.isna().any().any(), "master_results.csv contains missing/NaN entries")
-        self.assertEqual(set(df["seed"].unique()), EXPECTED_SEEDS)
+        for key, expected_length in (("y_train", 1200), ("y_val", 300), ("y_test", 500)):
+            labels = data[key]
+            self.assertEqual(labels.shape, (expected_length,))
+            self.assertEqual(set(np.unique(labels)), {0, 1})
+            self.assertAlmostEqual(float(np.mean(labels)), 0.362, delta=0.015)
 
-        # Every (model_name, layers) configuration must have all 3 fixed seeds
-        grouped = df.groupby(["model_name", "layers"])["seed"].apply(set)
-        self.assertEqual(len(grouped), 14, f"Expected 14 configs, got {len(grouped)}")
-        for cfg, seeds in grouped.items():
-            self.assertEqual(seeds, EXPECTED_SEEDS, f"Incomplete seeds for {cfg}: {seeds}")
+    def test_master_rows_and_exact_predictions(self):
+        rows = read_csv(MASTER_PATH)
+        self.assertEqual(len(rows), 42)
+        self.assertTrue(rows)
+        self.assertFalse(any(not value for row in rows for value in row.values()))
+        self.assertEqual({int(row["seed"]) for row in rows}, SEEDS)
+        self.assertEqual(len({(row["model_name"], int(row["layers"])) for row in rows}), 14)
 
-        # Strict <= 10 qubit NISQ rule & decomposed gate metrics
-        self.assertTrue((df["qubits"] <= 10).all(), "Circuit exceeded 10-qubit competition limit")
-        q_df = df[df["model_type"] == "quantum"]
-        c_df = df[df["model_type"] == "classical"]
-        self.assertEqual(len(q_df), 30)
-        self.assertEqual(len(c_df), 12)
-        self.assertTrue((q_df["circuit_depth"] > 0).all())
-        self.assertTrue((q_df["two_qubit_gates"] > 0).all())
-        self.assertTrue((c_df["qubits"] == 0).all())
-        self.assertTrue((c_df["circuit_depth"] == 0).all())
-        self.assertTrue((c_df["two_qubit_gates"] == 0).all())
-
-        # Amplitude embedding must reflect decomposed Mottonen state-prep overhead
-        amp_df = q_df[q_df["model_name"] == "quantum_amplitude"]
-        self.assertTrue((amp_df["circuit_depth"] >= 60).all())
-        self.assertTrue((amp_df["two_qubit_gates"] >= 36).all())
-
-    def test_predictions_match_master_results_exactly(self):
-        data = np.load(DATA_NPZ, allow_pickle=True)
-        y_test = data["y_test"]
-        df = pd.read_csv(MASTER_CSV)
-
-        npy_files = list(PREDS_DIR.glob("*.npy"))
-        self.assertEqual(len(npy_files), 42, f"Expected 42 .npy prediction files, found {len(npy_files)}")
-
-        for _, row in df.iterrows():
+        for row in rows:
             name = row["model_name"]
             layers = int(row["layers"])
             seed = int(row["seed"])
+            self.assertLessEqual(int(row["qubits"]), 10)
+            prediction_path = PREDICTIONS / f"{name}_L{layers}_seed{seed}.npy"
+            self.assertTrue(prediction_path.is_file(), f"Missing exact prediction: {prediction_path}")
 
-            pred_path = PREDS_DIR / f"{name}_L{layers}_seed{seed}.npy"
-            if not pred_path.exists():
-                pred_path = PREDS_DIR / f"{name}_L0_seed{seed}.npy"
-            self.assertTrue(pred_path.exists(), f"Missing prediction array for {name} L={layers} seed={seed}")
+        self.assertEqual(
+            len(list(PREDICTIONS.glob("*.npy"))),
+            42,
+            "Expected exactly 42 core benchmark prediction arrays",
+        )
+        data = np.load(DATA_PATH, allow_pickle=True)
+        labels = data["y_test"].astype(np.int64)
+        for row in rows:
+            path = PREDICTIONS / (
+                f"{row['model_name']}_L{int(row['layers'])}_seed{int(row['seed'])}.npy"
+            )
+            probabilities = np.load(path)
+            self.assertEqual(probabilities.shape, (500,))
+            self.assertTrue(np.isfinite(probabilities).all())
+            self.assertGreaterEqual(float(np.min(probabilities)), 0.0)
+            self.assertLessEqual(float(np.max(probabilities)), 1.0)
+            predictions = (probabilities >= 0.5).astype(np.int64)
+            accuracy = calc_accuracy(labels, predictions)
+            macro_f1 = calc_macro_f1(labels, predictions)
+            auc = calc_roc_auc(labels, probabilities)
+            self.assertAlmostEqual(accuracy, float(row["test_acc"]), places=4)
+            self.assertAlmostEqual(macro_f1, float(row["test_f1"]), places=4)
+            self.assertAlmostEqual(auc, float(row["test_roc_auc"]), places=4)
 
-            probs = np.load(pred_path)
-            self.assertEqual(probs.shape, (500,))
-            self.assertGreaterEqual(float(probs.min()), 0.0)
-            self.assertLessEqual(float(probs.max()), 1.0)
+    def test_pure_numpy_metric_helpers(self):
+        labels = np.array([0, 0, 1, 1], dtype=np.int64)
+        predictions = np.array([0, 1, 1, 1], dtype=np.int64)
+        scores = np.array([0.1, 0.4, 0.35, 0.8], dtype=np.float64)
+        self.assertAlmostEqual(calc_accuracy(labels, predictions), 0.75)
+        self.assertAlmostEqual(calc_macro_f1(labels, predictions), 0.7333333333)
+        self.assertAlmostEqual(calc_roc_auc(labels, scores), 0.75)
+        tied_labels = np.array([0, 1, 0, 1], dtype=np.int64)
+        tied_scores = np.array([0.2, 0.2, 0.9, 0.9], dtype=np.float64)
+        self.assertAlmostEqual(calc_roc_auc(tied_labels, tied_scores), 0.5)
 
-            preds = (probs >= 0.5).astype(int)
-            acc = accuracy_score(y_test, preds)
-            f1 = f1_score(y_test, preds, average="macro")
-            auc = roc_auc_score(y_test, probs)
+        source = Path(__file__).read_text(encoding="utf-8")
+        forbidden_imports = (
+            "import " + "pandas",
+            "from " + "pandas",
+            "import " + "sklearn",
+            "from " + "sklearn",
+        )
+        for statement in forbidden_imports:
+            self.assertNotIn(statement, source)
 
-            self.assertAlmostEqual(acc, float(row["test_acc"]), places=4, msg=f"Acc mismatch on {pred_path.name}")
-            self.assertAlmostEqual(f1, float(row["test_f1"]), places=4, msg=f"F1 mismatch on {pred_path.name}")
-            self.assertAlmostEqual(auc, float(row["test_roc_auc"]), places=4, msg=f"AUC mismatch on {pred_path.name}")
+    def test_circuit_metrics_and_classical_row_counts(self):
+        rows = read_csv(MASTER_PATH)
+        quantum = [row for row in rows if row["model_type"] == "quantum"]
+        classical = [row for row in rows if row["model_type"] == "classical"]
+        self.assertEqual(len(quantum), 30)
+        self.assertEqual(len(classical), 12)
+        self.assertTrue(all(int(row["circuit_depth"]) > 0 for row in quantum))
+        self.assertTrue(all(int(row["two_qubit_gates"]) > 0 for row in quantum))
+        expected_parameters = {
+            "quantum_angle_8q": {2: 50, 3: 74},
+            "quantum_dense_angle": {2: 38, 3: 56},
+            "quantum_amplitude": {2: 26, 3: 38, 4: 50},
+            "quantum_reuploading": {2: 48, 3: 71, 4: 94},
+        }
+        for row in quantum:
+            expected = expected_parameters[row["model_name"]][int(row["layers"])]
+            self.assertEqual(int(row["trainable_params"]), expected)
+        amplitude = [row for row in quantum if row["model_name"] == "quantum_amplitude"]
+        self.assertTrue(all(int(row["circuit_depth"]) >= 60 for row in amplitude))
+        self.assertTrue(all(int(row["two_qubit_gates"]) >= 36 for row in amplitude))
 
-    def test_reproduce_notebook_has_saved_outputs(self):
-        with open(NOTEBOOK_PATH, encoding="utf-8") as f:
-            nb = json.load(f)
-        code_cells = [c for c in nb["cells"] if c.get("cell_type") == "code"]
-        self.assertGreaterEqual(len(code_cells), 3)
-        for idx, cell in enumerate(code_cells):
-            self.assertIsNotNone(cell.get("execution_count"), f"Code cell {idx} not executed")
-            self.assertGreater(len(cell.get("outputs", [])), 0, f"Code cell {idx} has no saved output")
+    def test_ablation_csv_integrity_and_noise_degradation(self):
+        top8_path = ROOT / "results" / "metrics" / "ablation_top8_control.csv"
+        top8 = read_csv(top8_path)
+        self.assertEqual(len(top8), 9)
+        self.assertEqual(
+            {row["model_name"] for row in top8},
+            {"rbf_svm_top8", "param_matched_mlp_top8", "mlp_capacity_79p"},
+        )
+        self.assertEqual({int(row["seed"]) for row in top8}, SEEDS)
+        for row in top8:
+            for key, value in row.items():
+                if key not in {"model_name", "model_type", "encoding"}:
+                    self.assertTrue(math.isfinite(float(value)), key)
+        self.assertEqual(
+            {int(row["trainable_params"]) for row in top8 if row["model_name"] == "param_matched_mlp_top8"},
+            {41},
+        )
+        self.assertEqual(
+            {int(row["trainable_params"]) for row in top8 if row["model_name"] == "mlp_capacity_79p"},
+            {79},
+        )
+
+        noise = read_csv(ROOT / "results" / "metrics" / "ablation_nisq_noise.csv")
+        self.assertEqual(len(noise), 10)
+        rates = {float(row["p"]) for row in noise}
+        self.assertEqual(rates, {0.0, 0.005, 0.01, 0.02, 0.05})
+        self.assertEqual({int(row["n_eval_samples"]) for row in noise}, {150})
+        for row in noise:
+            for key, value in row.items():
+                if key != "model_name":
+                    self.assertTrue(math.isfinite(float(value)), key)
+        for name in ("quantum_angle_8q", "quantum_amplitude"):
+            family = [row for row in noise if row["model_name"] == name]
+            by_rate = {float(row["p"]): row for row in family}
+            self.assertEqual(len(by_rate), 5)
+            self.assertGreater(int(by_rate[0.0]["two_qubit_gates"]), 0)
+            self.assertLess(
+                float(by_rate[0.05]["test_f1"]),
+                float(by_rate[0.0]["test_f1"]),
+                f"Expected noise degradation for {name}",
+            )
+
+    def test_notebook_outputs_and_required_sections(self):
+        path = ROOT / "notebooks" / "reproduce_all.ipynb"
+        with path.open(encoding="utf-8") as handle:
+            notebook = json.load(handle)
+        cells = [cell for cell in notebook["cells"] if cell.get("cell_type") == "code"]
+        self.assertGreaterEqual(len(cells), 6)
+        for index, cell in enumerate(cells):
+            self.assertIsNotNone(cell.get("execution_count"), f"Code cell {index} not executed")
+            self.assertTrue(cell.get("outputs"), f"Code cell {index} has no saved output")
+        sources = "\n".join("".join(cell.get("source", [])) for cell in cells)
+        for required in (
+            "data_splits.npz",
+            "test_verification.py",
+            "master_results.csv",
+            "ablation_top8_control.csv",
+            "ablation_nisq_noise.csv",
+            "fig5_nisq_noise_and_ablations.png",
+        ):
+            self.assertIn(required, sources)
+
+    def test_report_slides_readme_and_code_hygiene(self):
+        report = (ROOT / "report" / "REPORT.md").read_text(encoding="utf-8")
+        slides = (ROOT / "slides" / "PITCH_AND_QA.md").read_text(encoding="utf-8")
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("Top-8", report)
+        self.assertIn("depolarizing", report.lower())
+        self.assertIn("AI_USAGE_LOG.md", report)
+        self.assertIn("Ahmed Hassan", report)
+        self.assertIn("10 Q&A", slides)
+        self.assertIn("Five-minute", slides)
+        self.assertIn("Deliverables", readme)
+        self.assertIn("Top-8", readme)
+        self.assertIn("Quantum Model Design Rationale", readme)
+        self.assertIn("Fair Comparison & Top-8 Feature Subset Control", readme)
+        self.assertIn("Why Classical Outperforms VQCs Here", readme)
+        self.assertIn("Running Verification Tests", readme)
+
+        source_files = list((ROOT / "src").glob("*.py"))
+        source_files.extend((ROOT / "tests").glob("*.py"))
+        self.assertTrue(source_files)
+        for source in source_files:
+            text = source.read_text(encoding="utf-8")
+            self.assertNotIn(chr(59), text, f"Semicolon found in {source}")
+            plotting_library = "sea" + "born"
+            self.assertNotIn(plotting_library, text.lower(), f"{plotting_library} found in {source}")
 
 
 if __name__ == "__main__":

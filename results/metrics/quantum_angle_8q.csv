@@ -1,7 +1,7 @@
 model_name,model_type,encoding,qubits,num_features,layers,trainable_params,circuit_depth,two_qubit_gates,train_time_sec,seed,val_f1,test_acc,test_f1,test_roc_auc
-quantum_angle_8q,quantum,angle_8q,8,8,2,50,19,16,49.1045,42,0.6594,0.694,0.6336,0.7563
-quantum_angle_8q,quantum,angle_8q,8,8,2,50,19,16,48.5097,100,0.6389,0.686,0.6164,0.7562
-quantum_angle_8q,quantum,angle_8q,8,8,2,50,19,16,49.1379,2026,0.6308,0.682,0.6162,0.7588
-quantum_angle_8q,quantum,angle_8q,8,8,3,74,25,24,67.5305,42,0.8152,0.772,0.7507,0.8559
-quantum_angle_8q,quantum,angle_8q,8,8,3,74,25,24,56.8219,100,0.8125,0.792,0.7743,0.8691
-quantum_angle_8q,quantum,angle_8q,8,8,3,74,25,24,51.2698,2026,0.8242,0.796,0.7764,0.8951
+quantum_angle_8q,quantum,angle_8q,8,8,2,50,19,16,61.5717,42,0.7107,0.69,0.6836,0.7543
+quantum_angle_8q,quantum,angle_8q,8,8,2,50,19,16,58.6841,100,0.7249,0.676,0.6716,0.7801
+quantum_angle_8q,quantum,angle_8q,8,8,2,50,19,16,57.394,2026,0.7069,0.688,0.6818,0.7851
+quantum_angle_8q,quantum,angle_8q,8,8,3,74,25,24,84.2922,42,0.8245,0.82,0.8069,0.9022
+quantum_angle_8q,quantum,angle_8q,8,8,3,74,25,24,82.8979,100,0.8542,0.774,0.7701,0.8926
+quantum_angle_8q,quantum,angle_8q,8,8,3,74,25,24,77.8059,2026,0.827,0.766,0.7587,0.8658

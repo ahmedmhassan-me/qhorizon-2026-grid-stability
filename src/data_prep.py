@@ -10,12 +10,22 @@ from sklearn.feature_selection import mutual_info_classif
 
 def main():
     os.makedirs("data/processed", exist_ok=True)
+    out_path = "data/processed/data_splits.npz"
+    if os.path.exists(out_path):
+        print(f"Frozen split already exists and will remain byte-identical: {out_path}")
+        return
 
     # 1. Fetch UCI Electrical Grid Stability Simulated Data (ID 471)
     print("Fetching UCI Electrical Grid Stability dataset (ID 471)...")
     dataset = fetch_ucirepo(id=471)
     X_df = dataset.data.features.copy()
     y_df = dataset.data.targets.copy()
+
+    X_raw_p1 = X_df["p1"].to_numpy(dtype=np.float64)
+    X_raw_p2 = X_df["p2"].to_numpy(dtype=np.float64)
+    X_raw_p3 = X_df["p3"].to_numpy(dtype=np.float64)
+    X_raw_p4 = X_df["p4"].to_numpy(dtype=np.float64)
+    assert np.max(np.abs(X_raw_p1 + X_raw_p2 + X_raw_p3 + X_raw_p4)) < 1e-12
 
     # 2. Mandatory Guardrails:
     #    - Drop 'stab' (direct target leakage: stab <= 0 <-> stable)

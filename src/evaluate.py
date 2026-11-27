@@ -1,185 +1,295 @@
-import glob
+"""Aggregate metrics and generate publication figures."""
+
 import os
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.metrics import ConfusionMatrixDisplay, confusion_matrix, roc_curve, auc
+import pennylane as qml
+import torch
+from sklearn.metrics import ConfusionMatrixDisplay, confusion_matrix, roc_auc_score, roc_curve
+
+try:
+    from src.quantum_utils import METRIC_COLUMNS, save_circuit_diagram
+except ModuleNotFoundError:
+    from quantum_utils import METRIC_COLUMNS, save_circuit_diagram
 
 
-METRIC_COLUMNS = [
-    "model_name", "model_type", "encoding", "qubits", "num_features",
-    "layers", "trainable_params", "circuit_depth", "two_qubit_gates",
-    "train_time_sec", "seed", "val_f1", "test_acc", "test_f1", "test_roc_auc",
+CORE_CSVS = [
+    "results/metrics/classical_baselines.csv",
+    "results/metrics/quantum_angle_8q.csv",
+    "results/metrics/quantum_dense_angle.csv",
+    "results/metrics/quantum_amplitude.csv",
+    "results/metrics/quantum_reuploading.csv",
 ]
 
 
-def best_quantum_depth(quantum):
+def best_quantum_depth(quantum: pd.DataFrame) -> dict[str, int]:
     means = quantum.groupby(["model_name", "layers"], as_index=False)["val_f1"].mean()
-    return (
-        means.loc[means.groupby("model_name")["val_f1"].idxmax()]
-        .set_index("model_name")["layers"]
-        .to_dict()
+    indices = means.groupby("model_name")["val_f1"].idxmax()
+    return means.loc[indices].set_index("model_name")["layers"].astype(int).to_dict()
+
+
+def exact_prediction_path(row: pd.Series) -> str:
+    path = (
+        "results/predictions/"
+        f"{row['model_name']}_L{int(row['layers'])}_seed{int(row['seed'])}.npy"
     )
-
-
-def prediction_path(row):
-    name = row["model_name"]
-    layer = int(row["layers"])
-    seed = int(row["seed"])
-    path = f"results/predictions/{name}_L{layer}_seed{seed}.npy"
     if not os.path.exists(path):
-        path = f"results/predictions/{name}_L0_seed{seed}.npy"
+        raise FileNotFoundError(path)
     return path
 
 
-def main():
+def save_selected_circuits(depths: dict[str, int]) -> None:
+    data = np.load("data/processed/data_splits.npz", allow_pickle=True)
+    top8 = data["top8_idx"]
+    configurations = [
+        ("quantum_angle_8q", 8, depths["quantum_angle_8q"], 8, top8),
+        ("quantum_dense_angle", 6, depths["quantum_dense_angle"], 11, None),
+        ("quantum_amplitude", 4, depths["quantum_amplitude"], 11, None),
+        ("quantum_reuploading", 4, depths["quantum_reuploading"], 11, None),
+    ]
+    for name, qubits, layers, num_features, selected in configurations:
+        family = depths.keys()
+        if name not in family:
+            continue
+        device = qml.device("default.qubit", wires=qubits)
+        if name == "quantum_angle_8q":
+            weights = torch.nn.Parameter(torch.zeros((layers, 8, 3), dtype=torch.float32))
+            @qml.qnode(device, interface="torch", diff_method="backprop")
+            def circuit(features, circuit_weights):
+                for wire in range(8):
+                    qml.RY(features[..., wire], wires=wire)
+                qml.StronglyEntanglingLayers(circuit_weights, wires=range(8))
+                return qml.expval(qml.PauliZ(0))
+            sample = torch.zeros(8, dtype=torch.float32)
+        elif name == "quantum_dense_angle":
+            weights = torch.nn.Parameter(torch.zeros((layers, 6, 3), dtype=torch.float32))
+            @qml.qnode(device, interface="torch", diff_method="backprop")
+            def circuit(features, circuit_weights):
+                for wire in range(6):
+                    qml.RY(features[..., wire], wires=wire)
+                for wire in range(5):
+                    qml.RZ(features[..., 6 + wire], wires=wire)
+                qml.StronglyEntanglingLayers(circuit_weights, wires=range(6))
+                return qml.expval(qml.PauliZ(0))
+            sample = torch.zeros(11, dtype=torch.float32)
+        elif name == "quantum_amplitude":
+            weights = torch.nn.Parameter(torch.zeros((layers, 4, 3), dtype=torch.float32))
+            @qml.qnode(device, interface="torch", diff_method="backprop")
+            def circuit(features, circuit_weights):
+                qml.AmplitudeEmbedding(features, wires=range(4), pad_with=0.0, normalize=True)
+                qml.StronglyEntanglingLayers(circuit_weights, wires=range(4))
+                return qml.expval(qml.PauliZ(0))
+            sample = torch.zeros(11, dtype=torch.float32)
+        else:
+            weights = torch.nn.Parameter(torch.zeros((layers, 4, 3), dtype=torch.float32))
+            input_scale = torch.nn.Parameter(torch.ones((layers, 11), dtype=torch.float32))
+            @qml.qnode(device, interface="torch", diff_method="backprop")
+            def circuit(features, circuit_weights, circuit_input_scale):
+                for block in range(layers):
+                    for wire in range(4):
+                        qml.RY(circuit_input_scale[block, wire] * features[..., wire], wires=wire)
+                    for wire in range(4):
+                        qml.RZ(circuit_input_scale[block, 4 + wire] * features[..., 4 + wire], wires=wire)
+                    for wire in range(3):
+                        qml.RX(circuit_input_scale[block, 8 + wire] * features[..., 8 + wire], wires=wire)
+                    qml.StronglyEntanglingLayers(circuit_weights[block:block + 1], wires=range(4))
+                return qml.expval(qml.PauliZ(0))
+            sample = torch.zeros(11, dtype=torch.float32)
+            save_circuit_diagram(
+                circuit,
+                sample,
+                weights,
+                input_scale,
+                out_path=f"figures/circuit_{name}.png",
+            )
+            continue
+        save_circuit_diagram(
+            circuit,
+            sample,
+            weights,
+            out_path=f"figures/circuit_{name}.png",
+        )
+
+
+def main() -> None:
     os.makedirs("results/metrics", exist_ok=True)
     os.makedirs("figures", exist_ok=True)
 
-    frames = []
-    for path in sorted(glob.glob("results/metrics/*.csv")):
-        if path.endswith("master_results.csv"):
-            continue
-        frame = pd.read_csv(path)
-        if set(METRIC_COLUMNS).issubset(frame.columns):
-            frames.append(frame)
-    if not frames:
-        raise RuntimeError("No model metric CSVs found.")
-
-    master = pd.concat(frames, ignore_index=True)[METRIC_COLUMNS]
+    frames = [pd.read_csv(path) for path in CORE_CSVS]
+    master = pd.concat(frames, ignore_index=True)
+    master = master[METRIC_COLUMNS]
+    if len(master) != 42:
+        raise AssertionError(f"master_results.csv requires 42 rows, got {len(master)}")
     master.to_csv("results/metrics/master_results.csv", index=False)
 
     quantum = master[master["model_type"] == "quantum"].copy()
     classical = master[master["model_type"] == "classical"].copy()
     quantum_depths = best_quantum_depth(quantum)
+    save_selected_circuits(quantum_depths)
 
-    print("\n--- Aggregated Results (mean +/- std across 3 seeds) ---")
-    agg_cols = [
-        "test_acc", "test_f1", "test_roc_auc", "train_time_sec",
-        "qubits", "trainable_params", "circuit_depth", "two_qubit_gates",
-    ]
-    summary = master.groupby(["model_name", "model_type", "layers"], as_index=False)[agg_cols].agg(["mean", "std"])
-    summary.columns = ["_".join(col).rstrip("_") for col in summary.columns]
-    print(summary.to_string(index=False))
-
-    plt.style.use("seaborn-v0_8-whitegrid")
-
-    fig, ax = plt.subplots(1, 2, figsize=(12, 5))
+    plt.style.use("ggplot")
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
     for name, group in quantum.groupby("model_name"):
         grouped = group.groupby("layers")[["test_f1", "circuit_depth", "two_qubit_gates"]].mean()
-        ax[0].plot(grouped["circuit_depth"], grouped["test_f1"], marker="o", label=name)
-        ax[1].plot(grouped["two_qubit_gates"], grouped["test_f1"], marker="o", label=name)
-    baselines = {
-        "rbf_svm": ("#2ca02c", "--"),
-        "param_matched_mlp": ("#9467bd", "-."),
-        "logistic_regression": ("#7f7f7f", ":"),
-    }
-    for name, (color, linestyle) in baselines.items():
-        rows = classical[classical["model_name"] == name]
-        if not rows.empty:
-            value = rows["test_f1"].mean()
-            ax[0].axhline(value, color=color, linestyle=linestyle, linewidth=1.5, label=name)
-            ax[1].axhline(value, color=color, linestyle=linestyle, linewidth=1.5, label=name)
-    ax[0].set(xlabel="Decomposed Circuit Depth", ylabel="Test Macro F1")
-    ax[1].set(xlabel="Decomposed 2-Qubit Gates", ylabel="Test Macro F1")
-    ax[0].legend(fontsize=7)
-    ax[1].legend(fontsize=7)
+        axes[0].plot(grouped["circuit_depth"], grouped["test_f1"], marker="o", label=name)
+        axes[1].plot(grouped["two_qubit_gates"], grouped["test_f1"], marker="o", label=name)
+    axes[0].set_title("Test Macro F1 vs. Decomposed Depth")
+    axes[1].set_title("Test Macro F1 vs. Decomposed 2-Qubit Gates")
+    axes[0].set_xlabel("Decomposed Circuit Depth")
+    axes[1].set_xlabel("Decomposed 2-Qubit Gates")
+    axes[0].set_ylabel("Test Macro F1")
+    axes[1].set_ylabel("Test Macro F1")
+    axes[0].legend(fontsize=7)
+    axes[1].legend(fontsize=7)
     fig.tight_layout()
-    fig.savefig("figures/fig1_f1_vs_depth_gates.png", dpi=300)
+    fig.savefig("figures/fig1_f1_vs_depth_gates.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
     selected = []
-    classical_names = ["logistic_regression", "rbf_svm", "random_forest", "param_matched_mlp"]
-    for name in classical_names:
+    for name in ["logistic_regression", "rbf_svm", "random_forest", "param_matched_mlp"]:
         rows = classical[classical["model_name"] == name]
-        if not rows.empty:
-            selected.append((name, rows))
+        selected.append((name, rows))
     for name in quantum["model_name"].drop_duplicates():
         layer = quantum_depths[name]
-        selected.append((f"{name} (L={int(layer)})", quantum[(quantum["model_name"] == name) & (quantum["layers"] == layer)]))
+        selected.append(
+            (
+                f"{name} (L={int(layer)})",
+                quantum[
+                    (quantum["model_name"] == name)
+                    & (quantum["layers"] == layer)
+                ],
+            )
+        )
 
-    comp_df = pd.DataFrame([
-        {
-            "model": label,
-            "f1": rows["test_f1"].mean(),
-            "f1_std": rows["test_f1"].std(),
-            "auc": rows["test_roc_auc"].mean(),
-            "auc_std": rows["test_roc_auc"].std(),
-        }
-        for label, rows in selected
-    ])
-
-    x = np.arange(len(comp_df))
+    labels = [item[0] for item in selected]
+    f1_values = [item[1]["test_f1"].mean() for item in selected]
+    f1_std = [item[1]["test_f1"].std() for item in selected]
+    auc_values = [item[1]["test_roc_auc"].mean() for item in selected]
+    auc_std = [item[1]["test_roc_auc"].std() for item in selected]
+    x = np.arange(len(labels))
     width = 0.36
-    fig, ax = plt.subplots(figsize=(13, 6))
-    ax.bar(x - width / 2, comp_df["f1"], width, yerr=comp_df["f1_std"], capsize=3, label="Test Macro F1")
-    ax.bar(x + width / 2, comp_df["auc"], width, yerr=comp_df["auc_std"], capsize=3, label="Test ROC-AUC")
-    ax.set_xticks(x, comp_df["model"], rotation=35, ha="right")
-    ax.set_ylabel("Score")
-    ax.legend()
+    fig, axis = plt.subplots(figsize=(13, 6))
+    axis.bar(
+        x - width / 2,
+        f1_values,
+        width,
+        yerr=f1_std,
+        capsize=3,
+        label="Test Macro F1",
+    )
+    axis.bar(
+        x + width / 2,
+        auc_values,
+        width,
+        yerr=auc_std,
+        capsize=3,
+        label="Test ROC-AUC",
+    )
+    axis.set_xticks(x, labels, rotation=35, ha="right")
+    axis.set_ylabel("Score")
+    axis.set_title("3-Seed Model Comparison")
+    axis.set_ylim(0, 1.05)
+    axis.legend()
     fig.tight_layout()
-    fig.savefig("figures/fig2_model_comparison_bar.png", dpi=300)
+    fig.savefig("figures/fig2_model_comparison_bar.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
     runtime_rows = []
-    for name in classical["model_name"].drop_duplicates():
-        rows = classical[classical["model_name"] == name]
+    for name, rows in selected:
         runtime_rows.append((name, rows["train_time_sec"].mean(), rows["test_f1"].mean()))
-    for name in quantum["model_name"].drop_duplicates():
-        layer = quantum_depths[name]
-        rows = quantum[(quantum["model_name"] == name) & (quantum["layers"] == layer)]
-        runtime_rows.append((f"{name} (L={int(layer)})", rows["train_time_sec"].mean(), rows["test_f1"].mean()))
-
-    fig, ax = plt.subplots(figsize=(8, 6))
-    for label, runtime, f1 in runtime_rows:
-        ax.scatter(runtime, f1)
-        ax.annotate(label, (runtime, f1), xytext=(6, 4), textcoords="offset points", fontsize=7)
-    ax.set_xscale("log")
-    ax.set_xlabel("Wall-clock Training Time (seconds, log)")
-    ax.set_ylabel("Test Macro F1")
+    fig, axis = plt.subplots(figsize=(9, 6))
+    for label, runtime, f1_value in runtime_rows:
+        axis.scatter(runtime, f1_value)
+        axis.annotate(
+            label,
+            (runtime, f1_value),
+            xytext=(-8, 4),
+            textcoords="offset points",
+            fontsize=7,
+            ha="right",
+        )
+    axis.set_xscale("log")
+    x_min = max(min(row[1] for row in runtime_rows) / 4.5, 1e-4)
+    x_max = max(row[1] for row in runtime_rows) * 4.5
+    axis.set_xlim(x_min, x_max)
+    axis.set_xlabel("Wall-clock Training Time (seconds, log)")
+    axis.set_ylabel("Test Macro F1")
+    axis.set_title("Runtime and Efficiency")
     fig.tight_layout()
-    fig.savefig("figures/fig3_runtime_and_efficiency.png", dpi=300)
+    fig.savefig("figures/fig3_runtime_and_efficiency.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
     data = np.load("data/processed/data_splits.npz", allow_pickle=True)
     y_test = data["y_test"]
     family_names = [
-        "logistic_regression", "random_forest", "rbf_svm", "param_matched_mlp",
-        "quantum_dense_angle", "quantum_amplitude", "quantum_reuploading", "quantum_angle_8q",
+        "logistic_regression",
+        "random_forest",
+        "rbf_svm",
+        "param_matched_mlp",
+        "quantum_dense_angle",
+        "quantum_amplitude",
+        "quantum_reuploading",
+        "quantum_angle_8q",
     ]
-    fig, ax = plt.subplots(1, 4, figsize=(16, 4))
+    fig, axes = plt.subplots(1, 4, figsize=(16, 4))
+    common_fpr = np.linspace(0, 1, 200)
     for name in family_names:
-        rows = master[master["model_name"] == name]
-        if rows.empty:
-            continue
-        best = rows.loc[rows["val_f1"].idxmax()]
-        path = prediction_path(best)
-        if os.path.exists(path):
-            probs = np.load(path)
+        rows = master[master["model_name"] == name].copy()
+        if name in quantum["model_name"].unique():
+            rows = rows[rows["layers"] == quantum_depths[name]]
+        true_positive_arrays = []
+        auc_values = []
+        for _, row in rows.iterrows():
+            probs = np.load(exact_prediction_path(row)).astype(np.float64)
             fpr, tpr, _ = roc_curve(y_test, probs)
-            ax[0].plot(fpr, tpr, label=f"{name} ({auc(fpr, tpr):.3f})")
-    ax[0].plot([0, 1], [0, 1], "k--")
-    ax[0].set_title("Test ROC Curves")
-    ax[0].legend(fontsize=6)
+            true_positive_arrays.append(np.interp(common_fpr, fpr, tpr))
+            auc_values.append(roc_auc_score(y_test, probs))
+        mean_tpr = np.mean(true_positive_arrays, axis=0)
+        mean_tpr[0] = 0.0
+        mean_tpr[-1] = 1.0
+        mean_auc = float(np.mean(auc_values))
+        axes[0].plot(common_fpr, mean_tpr, label=f"{name} ({mean_auc:.3f})")
+    axes[0].plot([0, 1], [0, 1], "k--")
+    axes[0].set_xlabel("False Positive Rate")
+    axes[0].set_ylabel("True Positive Rate")
+    axes[0].set_title("Test ROC Curves (3-Seed Mean)")
+    axes[0].legend(fontsize=6)
 
-    conf_names = [
-        ("best_quantum", quantum),
+    confusion_frames = [
+        ("quantum", quantum),
         ("param_matched_mlp", classical[classical["model_name"] == "param_matched_mlp"]),
-        ("best_classical", classical),
+        ("rbf_svm", classical[classical["model_name"] == "rbf_svm"]),
     ]
-    for axis, (label, frame) in zip(ax[1:], conf_names):
-        if frame.empty:
-            continue
-        best = frame.loc[frame["val_f1"].idxmax()]
-        path = prediction_path(best)
-        if os.path.exists(path):
-            probs = np.load(path)
-            cm = confusion_matrix(y_test, (probs >= 0.5).astype(int))
-            ConfusionMatrixDisplay(cm).plot(ax=axis, colorbar=False)
-            axis.set_title(label)
+    for axis, (label, frame) in zip(axes[1:], confusion_frames):
+        if label == "quantum":
+            candidates = []
+            for name in quantum["model_name"].unique():
+                candidates.append(
+                    quantum[
+                        (quantum["model_name"] == name)
+                        & (quantum["layers"] == quantum_depths[name])
+                    ]
+                )
+            frame = pd.concat(candidates)
+            best = frame.loc[frame["val_f1"].idxmax()]
+            title_name = best["model_name"]
+            title = f"Best Quantum\n{title_name} (L={int(best['layers'])}, seed={int(best['seed'])})"
+        else:
+            best = frame.loc[frame["val_f1"].idxmax()]
+            title = f"Best {label}\n(seed={int(best['seed'])})"
+        probs = np.load(exact_prediction_path(best))
+        matrix = confusion_matrix(y_test, (probs >= 0.5).astype(int))
+        ConfusionMatrixDisplay(
+            matrix,
+            display_labels=["Unstable", "Stable"],
+        ).plot(ax=axis, cmap="Blues", colorbar=False)
+        axis.set_title(title)
+        axis.set_xlabel("Predicted label")
+        axis.set_ylabel("True label")
     fig.tight_layout()
-    fig.savefig("figures/fig4_roc_and_confusion.png", dpi=300)
+    fig.savefig("figures/fig4_roc_and_confusion.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
 
     lines = [
@@ -187,32 +297,29 @@ def main():
         "|---|---:|---:|---:|---:|",
     ]
     summary_rows = []
-    for name in classical_names:
+    for name in ["logistic_regression", "rbf_svm", "random_forest", "param_matched_mlp"]:
         rows = classical[classical["model_name"] == name]
         if not rows.empty:
             summary_rows.append((name, rows))
     for name in quantum["model_name"].drop_duplicates():
         layer = quantum_depths[name]
-        rows = quantum[(quantum["model_name"] == name) & (quantum["layers"] == layer)]
+        rows = quantum[
+            (quantum["model_name"] == name)
+            & (quantum["layers"] == layer)
+        ]
         summary_rows.append((f"{name} (L={int(layer)})", rows))
 
     for name, rows in summary_rows:
-        acc = rows["test_acc"]
-        f1 = rows["test_f1"]
-        auc_values = rows["test_roc_auc"]
-        runtime = rows["train_time_sec"]
         lines.append(
-            f"| {name} | {acc.mean():.4f} +/- {acc.std():.4f}"
-            f" | {f1.mean():.4f} +/- {f1.std():.4f}"
-            f" | {auc_values.mean():.4f} +/- {auc_values.std():.4f}"
-            f" | {runtime.mean():.2f} |"
+            f"| {name} | {rows['test_acc'].mean():.4f} +/- {rows['test_acc'].std():.4f}"
+            f" | {rows['test_f1'].mean():.4f} +/- {rows['test_f1'].std():.4f}"
+            f" | {rows['test_roc_auc'].mean():.4f} +/- {rows['test_roc_auc'].std():.4f}"
+            f" | {rows['train_time_sec'].mean():.2f} |"
         )
-
     with open("results/summary_table.md", "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines))
 
-    print("\nSaved summary table to results/summary_table.md")
-    print("Generated 300-dpi publication figures in figures/")
+    print("Saved master_results.csv and results/summary_table.md")
 
 
 if __name__ == "__main__":
