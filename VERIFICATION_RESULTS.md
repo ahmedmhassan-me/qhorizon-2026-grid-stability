@@ -2,7 +2,7 @@
 
 Command: `.\.venv313\Scripts\python.exe -m pytest tests/test_verification.py -v`
 
-Result: **6 passed** in 10.60 seconds.
+Result: **7 passed** in 8.38 seconds.
 
 The verification suite confirms:
 

@@ -58,7 +58,7 @@ th { background:#eee9de; }
   <p>Mutual information selects eight features using training data only. Each selected feature maps to one wire, preserving a direct feature-to-wire correspondence under the NISQ limit.</p>
   <h2>Training and readout</h2>
   <p>Adam minimizes binary cross-entropy for 25-30 epochs. Validation Macro F1 chooses the best checkpoint and circuit depth. A trainable scale and bias converts each Pauli-Z expectation into a calibrated binary logit.</p>
-  <p>The eight-qubit circuit uses 20 epochs and batch size 32; other quantum scripts use 25-30 epochs and batch size 64. Settings are held constant across depth candidates, and only validation Macro F1 selects checkpoints and depth.</p>
+  <p>All four quantum scripts use 25 training epochs and batch size 64. Settings are held constant across depth candidates, and only validation Macro F1 selects checkpoints and depth.</p>
   <div class="footer">Reproducible circuit setup / Page 2 of 4</div>
 </section>
 <section class="page">

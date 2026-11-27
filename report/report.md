@@ -22,7 +22,7 @@ We compare a logistic regression, RBF-SVM, random forest, and 31-parameter MLP w
 Validation Macro F1 selects circuit depth. Test Accuracy, Macro F1, and ROC-AUC are reported afterward. Every quantum circuit has trainable affine readout scale and bias parameters. Decomposed resource counts use only RX, RY, RZ, and CNOT gates.
 
 Training uses Adam with learning rate 0.02, binary cross-entropy, fixed seeds, mini-batches, and validation-best checkpoint restoration. Dense angle and re-uploading search L=2–3; amplitude additionally tests L=4. These ranges balance the 10-qubit/NISQ constraint against runtime; deeper or wider search remains future work.
-The eight-qubit circuit uses 20 epochs and batch size 32 to keep each of six seed/configuration runs tractable; the remaining quantum scripts use 25–30 epochs and batch size 64. These settings were held constant across depth candidates, and only validation Macro F1 selected the checkpoint/depth.
+All four quantum scripts use 25 training epochs and batch size 64. These settings are held constant across depth candidates, and only validation Macro F1 selects the checkpoint/depth.
 
 The optimizer, learning rate, batch size, and epoch limits are fixed before test evaluation. Epoch checkpoints are chosen only from validation Macro F1. Test metrics are computed for every candidate configuration for reproducible descriptive reporting, but test values do not drive hyperparameter or depth selection. Classical runtimes measure model fitting on fixed validation-selected hyperparameters; validation grid-search/tuning cost is reported separately from seed-level fit time.
 

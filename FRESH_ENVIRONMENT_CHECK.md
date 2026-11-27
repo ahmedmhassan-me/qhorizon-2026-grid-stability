@@ -18,7 +18,7 @@ Cache-first runner:
 ```text
 python run_all.py
 ...... [100%]
-6 passed in 31.51s
+7 passed in 31.51s
 ```
 
 Independent verification in the fresh environment:
@@ -26,7 +26,7 @@ Independent verification in the fresh environment:
 ```text
 python -m pytest tests/test_verification.py -q
 ...... [100%]
-6 passed in 31.51s
+7 passed in 31.51s
 ```
 
 This independently verifies the pinned environment, frozen split, 42 saved predictions,
@@ -34,4 +34,4 @@ This independently verifies the pinned environment, frozen split, 42 saved predi
 
 A fresh-environment full retraining was also captured in `RETRAIN_RUN.log`. The log
 shows data preparation, all classical and quantum model stages, master aggregation,
-and the final 6/6 verification suite.
+and the final 7/7 verification suite.
