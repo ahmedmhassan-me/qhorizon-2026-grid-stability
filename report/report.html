@@ -1,0 +1,97 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Q//Horizon 2026 Technical Report</title>
+<style>
+@page { size: A4; margin: 14mm; }
+body { margin: 0; font-family: "Times New Roman", serif; color: #172033; background: #fff; }
+.page { width: 182mm; height: 269mm; box-sizing: border-box; page-break-after: always; padding: 8mm 10mm; position: relative; }
+.page:last-child { page-break-after: auto; }
+h1 { font-size: 24pt; line-height: 1.05; margin: 0 0 5mm; border-bottom: 1px solid #c8a870; padding-bottom: 3mm; }
+h2 { font-size: 15pt; margin: 4mm 0 2mm; color: #1c2644; }
+p, li, td, th { font-size: 10.5pt; line-height: 1.35; }
+p { margin: 0 0 3mm; } ul { margin: 1mm 0 3mm 5mm; }
+.kicker { font-family: monospace; text-transform: uppercase; letter-spacing: .14em; color: #9b7a3f; font-size: 8pt; }
+.stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 4mm; margin: 4mm 0; }
+.stat { border: 1px solid #cac4b4; padding: 4mm; }
+.stat b { display:block; color:#9b7a3f; font-size:17pt; }
+table { width:100%; border-collapse:collapse; margin:3mm 0; }
+th,td { border-bottom:1px solid #d4cfc2; padding:2mm 1.5mm; text-align:left; }
+th { background:#eee9de; }
+.small { font-size:9pt; }
+.footer { position:absolute; bottom:5mm; left:10mm; right:10mm; font-family:monospace; font-size:8pt; color:#777f8d; border-top:1px solid #cac4b4; padding-top:2mm; }
+</style>
+</head>
+<body>
+<section class="page">
+  <div class="kicker">Q//HORIZON 2026 / TECHNICAL REPORT</div>
+  <h1>Quantum Models for<br>Grid Stability</h1>
+  <p><b>Question.</b> Can a variational quantum classifier learn a real-world grid stability decision, and does it justify the circuit cost?</p>
+  <h2>1. Dataset</h2>
+  <p>We use the UCI Electrical Grid Stability Simulated Data (ID 471). The binary target identifies stable versus unstable configurations. We remove the direct target field <code>stab</code> and collinear <code>p1</code>, leaving 11 independent columns.</p>
+  <p>A 2,000-row stratified benchmark is frozen into 1,200 training, 300 validation, and 500 test rows. Seeds are 42, 100, and 2026. Standard scaling and [0, pi] angle scaling are fit on training data only.</p>
+  <div class="stats">
+    <div class="stat"><b>2,000</b> frozen benchmark rows</div>
+    <div class="stat"><b>11</b> cleaned feature columns</div>
+    <div class="stat"><b>3</b> fixed random seeds</div>
+  </div>
+  <h2>Guardrails</h2>
+  <ul>
+    <li>No missing or infinite values.</li>
+    <li>No target leakage or unfit preprocessing.</li>
+    <li>No test-set hyperparameter or depth selection.</li>
+    <li>Exact test probabilities are saved for recomputation.</li>
+  </ul>
+  <div class="footer">Ahmed Hassan, Ziad Adel, Ahmed Seif, Omar Karim / Page 1 of 4</div>
+</section>
+<section class="page">
+  <div class="kicker">APPROACH / FOUR QUANTUM ENCINGS</div>
+  <h1>How the circuits work</h1>
+  <h2>Dense angle - 6 qubits</h2>
+  <p>RY encodes feature values; RZ terms add a second feed-forward angle set; StronglyEntanglingLayers provide trainable entanglement. This is the clearest direct angle implementation in the benchmark.</p>
+  <h2>Amplitude - 4 qubits</h2>
+  <p>A normalized 11-value vector is prepared into a four-qubit state. StronglyEntanglingLayers follow state preparation. The decomposed circuit carries substantial Mottonen state-preparation depth and CNOT count, so much of the circuit cost occurs before training.</p>
+  <h2>Re-uploading - 4 qubits</h2>
+  <p>At every depth, RY/RZ operations upload feature values before an entangling block. This tests whether repeated classical data access improves expressivity in a small ansatz.</p>
+  <h2>Angle 8-qubit - 8 qubits</h2>
+  <p>Mutual information selects eight features using training data only. Each selected feature maps to one wire, preserving a direct feature-to-wire correspondence under the NISQ limit.</p>
+  <h2>Training and readout</h2>
+  <p>Adam minimizes binary cross-entropy for 25-30 epochs. Validation Macro F1 chooses the best checkpoint and circuit depth. A trainable scale and bias converts each Pauli-Z expectation into a calibrated binary logit.</p>
+  <div class="footer">Reproducible circuit setup / Page 2 of 4</div>
+</section>
+<section class="page">
+  <div class="kicker">RESULTS / IDENTICAL TEST PROTOCOL</div>
+  <h1>Classical methods stay ahead</h1>
+  <table>
+    <tr><th>Model</th><th>Accuracy</th><th>Macro F1</th><th>ROC-AUC</th></tr>
+    <tr><td>RBF-SVM</td><td>91.73% +/- 0.12</td><td>91.10% +/- 0.13</td><td>97.76%</td></tr>
+    <tr><td>Random forest</td><td>89.13% +/- 0.31</td><td>87.84% +/- 0.29</td><td>96.77% +/- 0.14</td></tr>
+    <tr><td>Parameter-matched MLP</td><td>84.60% +/- 2.12</td><td>83.22% +/- 2.21</td><td>91.17% +/- 0.69</td></tr>
+    <tr><td>Angle 8-qubit (L=3)</td><td>78.67% +/- 1.29</td><td>76.71% +/- 1.43</td><td>87.34% +/- 1.99</td></tr>
+    <tr><td>Logistic regression</td><td>81.00%</td><td>79.31%</td><td>88.57%</td></tr>
+    <tr><td>Dense angle (L=3)</td><td>70.27% +/- 0.90</td><td>62.41% +/- 3.08</td><td>75.61% +/- 1.79</td></tr>
+    <tr><td>Amplitude (L=4)</td><td>67.87% +/- 0.99</td><td>60.66% +/- 1.18</td><td>73.22% +/- 2.15</td></tr>
+    <tr><td>Re-uploading (L=3)</td><td>62.97% +/- 1.03</td><td>50.28% +/- 2.27</td><td>58.65% +/- 2.72</td></tr>
+  </table>
+  <p><b>Fairness.</b> All models use the same frozen partitions and three seeds. Classical tuning and quantum depth selection use validation Macro F1 only. The 8-qubit model alone uses eight training-selected features to satisfy one-feature-per-wire geometry.</p>
+  <p class="small"><b>Runtime:</b> RBF-SVM 0.20 s; random forest 0.29 s; MLP 4.58 s; amplitude 18.70 s; re-uploading 28.05 s; dense angle 40.01 s; 8-qubit angle 58.54 s.</p>
+  <div class="footer">Test metrics recomputed from 42 saved probability arrays / Page 3 of 4</div>
+</section>
+<section class="page">
+  <div class="kicker">TAKEAWAY / RESPONSIBLE CONCLUSION</div>
+  <h1>The benchmark says “classical first”</h1>
+  <p>The RBF-SVM leads by 14.39 percentage points in Macro F1 over the best measured quantum model. It is also substantially faster. On this 2,000-row tabular problem, there is no evidence of quantum advantage.</p>
+  <h2>What worked</h2>
+  <p>The 8-qubit angle circuit is the strongest quantum model and reaches 87.34% ROC-AUC. Preserving features as separate wires appears more effective than compressing 11 features into four amplitude amplitudes.</p>
+  <h2>What did not</h2>
+  <p>Amplitude encoding pays heavy state-preparation cost. Re-uploading underfits or trains poorly across seeds. Larger circuit depth is not itself a useful complexity measure.</p>
+  <h2>Team and AI use</h2>
+  <p>Ahmed Hassan owns data preparation and classical baselines. Ziad Adel and Ahmed Seif implement quantum circuits. Omar Karim and Ahmed Hassan produce evaluation, figures, report, slides, and verification.</p>
+  <p>Gemini and agentic coding assistants generated boilerplate, debugging, plots, report language, and verification. Humans and automated tests reviewed every metric, and all predictions were recomputed from raw probability arrays.</p>
+  <h2>Next experiments</h2>
+  <p>Re-run classical baselines on the exact eight-feature subset, compare every circuit against matched classical parameter budgets, add noise-aware simulation, and run feature-ablation and seed-uncertainty tests.</p>
+  <div class="footer">AI use and sources disclosed / Page 4 of 4</div>
+</section>
+</body>
+</html>

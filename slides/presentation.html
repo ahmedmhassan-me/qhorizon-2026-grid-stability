@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum Models for Grid Stability</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap">
+<style>
+:root{--navy:#1C2644;--navy-alt:#232F55;--cream:#F0ECE3;--cream-alt:#E6E0D4;--warm:#E2DCD0;--ink:#1A2030;--muted-dark:#8A96A8;--muted-light:#5A6270;--gold:#C8A870;--border-dark:#2E3D5C;--border-light:#CAC4B4;--stage-bg:#1C2644}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--stage-bg)}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:var(--stage-bg)}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;visibility:hidden;opacity:0;pointer-events:none;background:var(--cream);color:var(--ink);padding:82px 144px}
+.slide.active,.slide.visible{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
+.slide.dark{background:var(--navy);color:var(--warm);background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:80px 80px}
+img{max-width:100%;max-height:100%}.slide-content{height:100%;display:flex;flex-direction:column}
+.chrome{height:62px;border-bottom:1px solid var(--border-light);display:flex;justify-content:space-between;align-items:flex-start;font-family:"IBM Plex Mono",monospace;font-size:16px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.dark .chrome{border-bottom-color:var(--border-dark)}.foot{margin-top:auto;border-top:1px solid var(--border-light);height:48px;padding-top:14px;font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--muted-light)}
+.dark .foot{border-top-color:var(--border-dark);color:var(--muted-dark)}
+h1,h2,h3{font-family:"Source Serif 4",serif;margin:0}em{font-family:"Source Serif 4",serif;color:var(--gold);font-style:italic}
+h1{font-size:100px;line-height:1.04}.dark h1{color:var(--warm)}h2{font-size:64px;line-height:1.08}.lead{font-family:"DM Sans",sans-serif;font-size:34px;line-height:1.42;color:var(--muted-light)}.dark .lead{color:var(--muted-dark)}
+.kicker{font-family:"IBM Plex Mono",monospace;font-size:16px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);margin-bottom:22px}
+.rule{width:420px;height:1px;background:var(--gold);margin:32px 0}.statgrid{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--border-dark);border-bottom:1px solid var(--border-dark);margin-top:48px}
+.statgrid div{padding:38px 44px;border-right:1px solid var(--border-dark)}.statgrid div:last-child{border-right:none}.number{font-family:"Source Serif 4",serif;font-size:86px;color:var(--gold);line-height:1}.label{font-family:"IBM Plex Mono",monospace;font-size:15px;text-transform:uppercase;letter-spacing:.12em;margin-top:14px}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:64px;height:720px}.panel{border-top:1px solid var(--border-light);padding-top:24px}.dark .panel{border-top-color:var(--border-dark)}
+.list{font-family:"DM Sans",sans-serif;font-size:30px;line-height:1.5}.list p{margin:12px 0}.list p:before{content:"—";color:var(--gold);font-family:"IBM Plex Mono",monospace;margin-right:16px}
+.barrow{display:grid;grid-template-columns:240px 1fr 110px;gap:18px;align-items:center;font-family:"IBM Plex Mono",monospace;font-size:16px;margin:20px 0}.bar{height:30px;background:var(--gold)}.track{background:var(--border-dark);height:30px}.dark .track{background:#303C58}
+.title{height:100%;display:flex;flex-direction:column;justify-content:center}.title h1{max-width:1320px}.title .lead{max-width:920px;margin-top:32px}.title .kicker{margin-bottom:34px}
+.hero-number{font-family:"Source Serif 4",serif;font-size:210px;line-height:.8;color:var(--gold)}
+.reveal{opacity:0;transform:translateY(22px);transition:.55s ease}.visible .reveal{opacity:1;transform:none}
+.edit-hotzone{position:fixed;top:0;left:0;width:80px;height:80px;z-index:10000}.edit-toggle{position:fixed;top:18px;left:18px;z-index:10001;opacity:0;pointer-events:none}.edit-toggle.show,.edit-toggle.active{opacity:1;pointer-events:auto}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="deck-viewport"><main class="deck-stage" id="deckStage">
+<section class="slide dark active"><div class="title">
+  <div class="kicker reveal">Q//HORIZON 2026 / 5-MINUTE TALK</div>
+  <h1 class="reveal">Quantum circuits vs.<br><em>grid stability</em></h1>
+  <p class="lead reveal">Can a small variational model learn the real-world decision—and is quantum worth the cost?</p>
+  <div class="rule reveal"></div>
+</div></section>
+<section class="slide"><div class="slide-content"><div class="chrome"><span>01 / THE QUESTION</span><span>Grid data</span></div><div class="twocol" style="align-items:center;height:820px">
+  <div><div class="kicker">THE DATASET</div><h2>One tabular<br><em>stability</em> problem</h2><p class="lead">UCI Electrical Grid Stability Simulated Data, ID 471.</p></div>
+  <div class="panel"><div class="statgrid" style="grid-template-columns:1fr 1fr;border:none;margin:0"><div><div class="number">2,000</div><div class="label">frozen benchmark rows</div></div><div><div class="number">11</div><div class="label">clean features</div></div></div>
+  <div class="list"><p>1,200 train / 300 validation / 500 test</p><p>Removed leakage field: stab</p><p>Removed collinear field: p1</p></div></div>
+</div><div class="foot">Source: UCI Machine Learning Repository / All preprocessing fit on training data</div></div></section>
+<section class="slide dark"><div class="slide-content"><div class="chrome"><span>02 / THE MODELS</span><span>Four encodings</span></div><h2 style="margin-top:60px">One fair <em>comparison</em></h2>
+<div class="statgrid" style="grid-template-columns:repeat(4,1fr)">
+  <div><div class="number">6</div><div class="label">dense angle / qubits</div></div><div><div class="number">4</div><div class="label">amplitude / qubits</div></div><div><div class="number">4</div><div class="label">re-uploading / qubits</div></div><div><div class="number">8</div><div class="label">angle 8-qubit / qubits</div></div>
+</div>
+<div class="twocol" style="height:430px;margin-top:55px"><div class="panel list"><p>RY/RZ angle encoding</p><p>Amplitude state preparation</p><p>Repeated feature re-uploading</p></div><div class="panel list"><p>Pauli-Z affine readout</p><p>Validation-only depth selection</p><p>Three fixed seeds: 42, 100, 2026</p></div></div>
+<div class="foot">Classical: logistic regression, RBF-SVM, random forest, 40-parameter MLP</div></div></section>
+<section class="slide"><div class="slide-content"><div class="chrome"><span>03 / FAIRNESS</span><span>Protocol</span></div><div class="twocol" style="height:820px;align-items:center">
+<div><div class="kicker">MODEL SELECTION</div><h2>Validation first.<br><em>Test</em> later.</h2></div>
+<div class="panel list"><p>Same frozen train/validation/test rows</p><p>Classical tuning uses validation Macro F1</p><p>Circuit depth uses validation Macro F1</p><p>Test Accuracy, F1, and ROC-AUC reported only after selection</p><p>Eight-feature subset used only by the 8-qubit circuit</p></div>
+</div><div class="foot">Saved test probabilities allow every metric to be recomputed</div></div></section>
+<section class="slide dark"><div class="slide-content"><div class="chrome"><span>04 / RESULTS</span><span>Macro F1</span></div><h2 style="margin:50px 0 32px">The classical models <em>win</em></h2>
+<div style="margin-top:20px">
+<div class="barrow"><span>RBF-SVM</span><div class="track"><div class="bar" style="width:91.1%"></div></div><span>91.10%</span></div>
+<div class="barrow"><span>Random forest</span><div class="track"><div class="bar" style="width:87.84%"></div></div><span>87.84%</span></div>
+<div class="barrow"><span>40-param MLP</span><div class="track"><div class="bar" style="width:83.22%"></div></div><span>83.22%</span></div>
+<div class="barrow"><span>Angle 8-qubit</span><div class="track"><div class="bar" style="width:76.71%"></div></div><span>76.71%</span></div>
+<div class="barrow"><span>Dense angle</span><div class="track"><div class="bar" style="width:62.41%"></div></div><span>62.41%</span></div>
+<div class="barrow"><span>Amplitude</span><div class="track"><div class="bar" style="width:60.66%"></div></div><span>60.66%</span></div>
+</div><div class="foot">Test Macro F1 / mean across three fixed seeds</div></div></section>
+<section class="slide"><div class="slide-content"><div class="chrome"><span>05 / WHAT CHANGED</span><span>Encoding insight</span></div><div class="twocol" style="height:820px;align-items:center">
+<div><div class="kicker">THE LEADER</div><div class="hero-number">87.34</div><p class="lead">ROC-AUC for the 8-qubit angle model.</p></div>
+<div><div class="kicker">THE COST</div><h2>Amplitude circuit depth<br><em>60+</em></h2><p class="lead">State preparation consumes 36+ CNOTs in decomposed form before trainable entangling layers.</p></div>
+</div><div class="foot">Separate wires preserve features; amplitude compression comes with state-preparation overhead</div></div></section>
+<section class="slide dark"><div class="slide-content"><div class="chrome"><span>06 / HONEST TAKEAWAY</span><span>Conclusion</span></div><h2 style="margin-top:90px">There is no quantum advantage<br><em>in this benchmark</em></h2>
+<div class="statgrid" style="grid-template-columns:repeat(3,1fr)">
+<div><div class="number">91.10</div><div class="label">RBF-SVM / Macro F1</div></div><div><div class="number">76.71</div><div class="label">best quantum / Macro F1</div></div><div><div class="number">14.39</div><div class="label">percentage-point gap</div></div>
+</div><p class="lead" style="max-width:1450px;margin-top:62px">Quantum is slower and less accurate here. That result is useful: circuit complexity alone does not create an advantage.</p><div class="foot">RBF-SVM: 0.20 s mean training time / Quantum: 18.70 s to 58.54 s</div></div></section>
+<section class="slide"><div class="slide-content"><div class="chrome"><span>07 / NEXT</span><span>Questions</span></div><div class="twocol" style="height:820px;align-items:center">
+<div><div class="kicker">NEXT EXPERIMENTS</div><h2>More controlled,<br>not more <em>complex</em></h2></div>
+<div class="panel list"><p>Classical baselines on the exact eight-feature subset</p><p>Parameter and circuit-budget matches</p><p>Noise-aware simulator and hardware-feasible depth</p><p>Feature ablations and seed uncertainty</p></div>
+</div><div class="foot">AI use and team contributions are documented in AI_USAGE_LOG.md and the report</div></div></section>
+</main></div>
+<div class="edit-hotzone"></div><button class="edit-toggle" id="editToggle">Edit (E)</button>
+<script>
+class SlidePresentation{constructor(){this.slides=[...document.querySelectorAll('.slide')];this.i=0;this.stage=document.getElementById('deckStage');this.scale();addEventListener('resize',()=>this.scale());this.show(0);addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown'].includes(e.key)){e.prevent;this.show(this.i+1)}if(['ArrowLeft','PageUp'].includes(e.key)){e.prevent;this.show(this.i-1)}})}scale(){const f=Math.min(innerWidth/1920,innerHeight/1080),x=(innerWidth-1920*f)/2,y=(innerHeight-1080*f)/2;this.stage.style.transform=`translate(${x}px,${y}px) scale(${f})`}show(i){this.i=Math.max(0,Math.min(i,this.slides.length-1));this.slides.forEach((s,n)=>{s.classList.toggle('active',n===this.i);s.classList.toggle('visible',n===this.i)})}}
+new SlidePresentation();
+</script>
+</body>
+</html>
