@@ -157,7 +157,7 @@ general claim that quantum models always generalize better with less data.
 
 ## 7. NISQ depolarizing-noise stress test
 
-The selected angle and amplitude circuits are replayed gate by gate on
+The selected re-uploading, angle, and amplitude circuits are replayed gate by gate on
 PennyLane `default.mixed`. A depolarizing channel is placed on each CNOT wire.
 At p=0, probabilities must match the saved ideal-circuit predictions within
 1e-4. The exact `n_eval_samples` recorded in the source CSV is
@@ -165,17 +165,20 @@ At p=0, probabilities must match the saved ideal-circuit predictions within
 
 | Circuit | CNOTs | Evaluation n | F1 p=0 | F1 p=0.005 | F1 p=0.01 | F1 p=0.02 | F1 p=0.05 |
 |---|---:|---:|---:|---:|---:|---:|---:|
+| quantum_reuploading | 8 | 150 | 0.7673 | 0.7673 | 0.7639 | 0.7756 | 0.6730 |
 | quantum_angle_8q | 24 | 150 | 0.7493 | 0.7380 | 0.7316 | 0.6454 | 0.2647 |
 | quantum_amplitude | 44 | 150 | 0.6606 | 0.6199 | 0.6171 | 0.4498 | 0.2647 |
 
-The amplitude state preparation contributes to its decomposed CNOT burden.
-At p=0.05, angle Macro F1 falls from
+At p=0.05, re-uploading Macro F1 changes from
+0.7673 to
+0.6730, angle Macro F1 changes from
 0.7493 to
 0.2647 and amplitude Macro F1 falls from
 0.6606 to
 0.2647. The amplitude circuit uses
 44 decomposed CNOTs versus
-24 for angle encoding. This is
+24 for angle encoding and
+8 for re-uploading. This is
 consistent with greater exposure from
 Mottonen state preparation, although the two encodings and seeds differ, so
 the experiment does not isolate CNOT count as the only cause. It demonstrates
@@ -206,6 +209,8 @@ replace external replication.
 | quantum_angle_8q_L3 vs. quantum_dense_angle_L3 | +0.1010 | [+0.0592, +0.1441] | 0.0005 | <0.0001 |
 | quantum_angle_8q_L3 vs. quantum_amplitude_best_depth | +0.1316 | [+0.0812, +0.1877] | 0.0005 | <0.0001 |
 | quantum_angle_8q_L3 vs. quantum_reuploading_best_depth | -0.0459 | [-0.0790, -0.0105] | 0.0085 | 0.0128 |
+| rbf_svm vs. quantum_reuploading_best_depth | +0.0736 | [+0.0410, +0.1093] | 0.0005 | <0.0001 |
+| param_matched_mlp vs. quantum_reuploading_best_depth | -0.0393 | [-0.0738, -0.0061] | 0.0235 | 0.0474 |
 
 ## 9. Figures, source code, and reproducibility
 

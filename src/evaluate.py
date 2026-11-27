@@ -141,8 +141,21 @@ def main() -> None:
     axes[1].set_xlabel("Decomposed 2-Qubit Gates")
     axes[0].set_ylabel("Test Macro F1")
     axes[1].set_ylabel("Test Macro F1")
-    axes[0].legend(fontsize=7)
-    axes[1].legend(fontsize=7)
+    reference_scores = [
+        ("rbf_svm", 0.9155),
+        ("param_matched_mlp", 0.7940),
+        ("logistic_regression", 0.7708),
+    ]
+    for axis in axes:
+        for name, score in reference_scores:
+            axis.axhline(
+                score,
+                linestyle="--",
+                linewidth=1,
+                label=f"{name} ({score:.4f})",
+            )
+        axis.set_ylim(0.50, 0.96)
+        axis.legend(fontsize=7)
     fig.tight_layout()
     fig.savefig("figures/fig1_f1_vs_depth_gates.png", dpi=300, bbox_inches="tight")
     plt.close(fig)
@@ -264,15 +277,12 @@ def main() -> None:
     ]
     for axis, (label, frame) in zip(axes[1:], confusion_frames):
         if label == "quantum":
-            candidates = []
-            for name in quantum["model_name"].unique():
-                candidates.append(
-                    quantum[
-                        (quantum["model_name"] == name)
-                        & (quantum["layers"] == quantum_depths[name])
-                    ]
-                )
-            frame = pd.concat(candidates)
+            group_means = quantum.groupby(["model_name", "layers"])["val_f1"].mean()
+            best_model, best_layer = group_means.idxmax()
+            frame = quantum[
+                (quantum["model_name"] == best_model)
+                & (quantum["layers"] == best_layer)
+            ]
             best = frame.loc[frame["val_f1"].idxmax()]
             title_name = best["model_name"]
             title = f"Best Quantum\n{title_name} (L={int(best['layers'])}, seed={int(best['seed'])})"

@@ -67,6 +67,7 @@ Scaling and MI ranking are training-only. Selection is validation Macro F1.
 
 | Circuit | CNOTs | Evaluation n | F1 p=0 | F1 p=0.005 | F1 p=0.01 | F1 p=0.02 | F1 p=0.05 |
 |---|---:|---:|---:|---:|---:|---:|---:|
+| quantum_reuploading | 8 | 150 | 0.7673 | 0.7673 | 0.7639 | 0.7756 | 0.6730 |
 | quantum_angle_8q | 24 | 150 | 0.7493 | 0.7380 | 0.7316 | 0.6454 | 0.2647 |
 | quantum_amplitude | 44 | 150 | 0.6606 | 0.6199 | 0.6171 | 0.4498 | 0.2647 |
 
@@ -85,6 +86,8 @@ Exact noise evaluation count from the CSV: **150 samples per circuit and rate**.
 | quantum_angle_8q_L3 vs. quantum_dense_angle_L3 | +0.1010 | [+0.0592, +0.1441] | 0.0005 | <0.0001 |
 | quantum_angle_8q_L3 vs. quantum_amplitude_best_depth | +0.1316 | [+0.0812, +0.1877] | 0.0005 | <0.0001 |
 | quantum_angle_8q_L3 vs. quantum_reuploading_best_depth | -0.0459 | [-0.0790, -0.0105] | 0.0085 | 0.0128 |
+| rbf_svm vs. quantum_reuploading_best_depth | +0.0736 | [+0.0410, +0.1093] | 0.0005 | <0.0001 |
+| param_matched_mlp vs. quantum_reuploading_best_depth | -0.0393 | [-0.0738, -0.0061] | 0.0235 | 0.0474 |
 
 ## Quantum Model Design Rationale
 
@@ -134,9 +137,11 @@ preparation adds decomposed CNOTs. This is an empirical result for these
 encodings, not a general theorem.
 
 The NISQ ablation evaluates **150** stratified test cases per
-model and rate. The angle circuit uses 24 decomposed CNOTs,
-while amplitude preparation raises its circuit to 44.
-At p=0.05, angle Macro F1 changes from
+circuit and rate across re-uploading (8 CNOTs), angle
+(24 CNOTs), and amplitude (44 CNOTs).
+At p=0.05, re-uploading Macro F1 changes from
+0.7673 to 0.6730,
+angle Macro F1 changes from
 0.7493 to 0.2647,
 and amplitude Macro F1 changes from 0.6606
 to 0.2647. The controlled depolarizing

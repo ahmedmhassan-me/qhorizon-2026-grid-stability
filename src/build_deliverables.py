@@ -219,7 +219,11 @@ def noise_markdown(rows):
         "| Circuit | CNOTs | Evaluation n | " + " | ".join(f"F1 p={rate:g}" for rate in rates) + " |",
         "|---|---:|---:|" + "---:|" * len(rates),
     ]
-    for name in ("quantum_angle_8q", "quantum_amplitude"):
+    for name in (
+        "quantum_reuploading",
+        "quantum_angle_8q",
+        "quantum_amplitude",
+    ):
         family = groups[(name,)]
         by_rate = {float(row["p"]): row for row in family}
         values = [f"{float(by_rate[rate]['test_f1']):.4f}" for rate in rates]
@@ -297,6 +301,11 @@ def build_report(data):
         for row in noise
         if row["model_name"] == "quantum_amplitude" and float(row["p"]) == 0.0
     )
+    reupload_noise_ideal = next(
+        row
+        for row in noise
+        if row["model_name"] == "quantum_reuploading" and float(row["p"]) == 0.0
+    )
     angle_noise_max = next(
         row
         for row in noise
@@ -307,6 +316,12 @@ def build_report(data):
         row
         for row in noise
         if row["model_name"] == "quantum_amplitude"
+        and float(row["p"]) == noise_max
+    )
+    reupload_noise_max = next(
+        row
+        for row in noise
+        if row["model_name"] == "quantum_reuploading"
         and float(row["p"]) == noise_max
     )
     return f"""# Quantum and Classical Learning for Electrical Grid Stability
@@ -445,7 +460,7 @@ general claim that quantum models always generalize better with less data.
 
 ## 7. NISQ depolarizing-noise stress test
 
-The selected angle and amplitude circuits are replayed gate by gate on
+The selected re-uploading, angle, and amplitude circuits are replayed gate by gate on
 PennyLane `default.mixed`. A depolarizing channel is placed on each CNOT wire.
 At p=0, probabilities must match the saved ideal-circuit predictions within
 1e-4. The exact `n_eval_samples` recorded in the source CSV is
@@ -453,14 +468,16 @@ At p=0, probabilities must match the saved ideal-circuit predictions within
 
 {noise_md}
 
-The amplitude state preparation contributes to its decomposed CNOT burden.
-At p={noise_max:g}, angle Macro F1 falls from
+At p={noise_max:g}, re-uploading Macro F1 changes from
+{float(reupload_noise_ideal['test_f1']):.4f} to
+{float(reupload_noise_max['test_f1']):.4f}, angle Macro F1 changes from
 {float(angle_noise_ideal['test_f1']):.4f} to
 {float(angle_noise_max['test_f1']):.4f} and amplitude Macro F1 falls from
 {float(amplitude_noise_ideal['test_f1']):.4f} to
 {float(amplitude_noise_max['test_f1']):.4f}. The amplitude circuit uses
 {int(amplitude_noise_ideal['two_qubit_gates'])} decomposed CNOTs versus
-{int(angle_noise_ideal['two_qubit_gates'])} for angle encoding. This is
+{int(angle_noise_ideal['two_qubit_gates'])} for angle encoding and
+{int(reupload_noise_ideal['two_qubit_gates'])} for re-uploading. This is
 consistent with greater exposure from
 Mottonen state preparation, although the two encodings and seeds differ, so
 the experiment does not isolate CNOT count as the only cause. It demonstrates
@@ -548,9 +565,21 @@ def build_readme(data):
         if row["model_name"] == "quantum_amplitude"
         and float(row["p"]) == noise_max
     )
+    reupload_ideal = next(
+        row
+        for row in data["noise"]
+        if row["model_name"] == "quantum_reuploading" and float(row["p"]) == 0.0
+    )
+    reupload_noisy = next(
+        row
+        for row in data["noise"]
+        if row["model_name"] == "quantum_reuploading"
+        and float(row["p"]) == noise_max
+    )
     noise_sample_count = int(angle_ideal["n_eval_samples"])
     angle_cnot_count = int(angle_ideal["two_qubit_gates"])
     amplitude_cnot_count = int(amplitude_ideal["two_qubit_gates"])
+    reupload_cnot_count = int(reupload_ideal["two_qubit_gates"])
     top8_rbf = fmt_mean_std(
         [row for row in data["top8"] if row["model_name"] == "rbf_svm_top8"],
         "test_f1",
@@ -667,9 +696,11 @@ preparation adds decomposed CNOTs. This is an empirical result for these
 encodings, not a general theorem.
 
 The NISQ ablation evaluates **{noise_sample_count}** stratified test cases per
-model and rate. The angle circuit uses {angle_cnot_count} decomposed CNOTs,
-while amplitude preparation raises its circuit to {amplitude_cnot_count}.
-At p={noise_max:g}, angle Macro F1 changes from
+circuit and rate across re-uploading ({reupload_cnot_count} CNOTs), angle
+({angle_cnot_count} CNOTs), and amplitude ({amplitude_cnot_count} CNOTs).
+At p={noise_max:g}, re-uploading Macro F1 changes from
+{float(reupload_ideal['test_f1']):.4f} to {float(reupload_noisy['test_f1']):.4f},
+angle Macro F1 changes from
 {float(angle_ideal['test_f1']):.4f} to {float(angle_noisy['test_f1']):.4f},
 and amplitude Macro F1 changes from {float(amplitude_ideal['test_f1']):.4f}
 to {float(amplitude_noisy['test_f1']):.4f}. The controlled depolarizing
@@ -736,8 +767,15 @@ def build_slides(data):
         if row["model_name"] == "quantum_amplitude"
         and float(row["p"]) == noise_max
     )
+    reupload_noise = next(
+        row
+        for row in data["noise"]
+        if row["model_name"] == "quantum_reuploading"
+        and float(row["p"]) == noise_max
+    )
     angle_cnot_count = int(angle_noise["two_qubit_gates"])
     amplitude_cnot_count = int(amplitude_noise["two_qubit_gates"])
+    reupload_cnot_count = int(reupload_noise["two_qubit_gates"])
     angle_noise_ideal = next(
         row
         for row in data["noise"]
@@ -747,6 +785,11 @@ def build_slides(data):
         row
         for row in data["noise"]
         if row["model_name"] == "quantum_amplitude" and float(row["p"]) == 0.0
+    )
+    reupload_noise_ideal = next(
+        row
+        for row in data["noise"]
+        if row["model_name"] == "quantum_reuploading" and float(row["p"]) == 0.0
     )
     top8_mlp_f1 = fmt_mean_std(
         [
@@ -762,7 +805,7 @@ def build_slides(data):
         f"RBF-SVM F1 {main_rbf}. Best VQC {best_core} F1 {best_vqc}. "
         f"Top-8 RBF-SVM F1 {control_top8}."
     )
-    significant = significance_markdown(data["significance"], limit=3)
+    significant = significance_markdown(data["significance"])
     return f"""# Q//Horizon 2026: 7-Slide Outline, Speaker Notes, and Judge Q&A
 
 ## Slide 1 — Grid stability: quantum versus classical?
@@ -800,6 +843,8 @@ def build_slides(data):
 - Figures: [Figure 2](../figures/fig2_model_comparison_bar.png),
   [Figure 1](../figures/fig1_f1_vs_depth_gates.png)
 
+All 11 paired comparisons:
+
 {significant}
 
 ## Slide 5 — Top-8 controls, readout, and low-data behavior
@@ -814,8 +859,12 @@ def build_slides(data):
 
 - Depolarizing channels follow each CNOT on both wires
 - The source CSV records exactly n_eval_samples={noise_n} for each rate/model
-- Angle uses {angle_cnot_count} decomposed CNOTs. Amplitude uses {amplitude_cnot_count}, including state preparation
-- At p={noise_max:g}, angle Macro F1 is {float(next(row['test_f1'] for row in data['noise'] if row['model_name'] == 'quantum_angle_8q' and float(row['p']) == noise_max)):.4f}. Amplitude Macro F1 is {float(next(row['test_f1'] for row in data['noise'] if row['model_name'] == 'quantum_amplitude' and float(row['p']) == noise_max)):.4f}
+- Re-uploading uses {reupload_cnot_count} CNOTs, angle uses {angle_cnot_count}, and amplitude uses {amplitude_cnot_count}, including state preparation
+- At p={noise_max:g}, Macro F1: re-uploading {float(reupload_noise['test_f1']):.4f}, angle {float(angle_noise['test_f1']):.4f}, amplitude {float(amplitude_noise['test_f1']):.4f}
+- Three-circuit noise table (150 stratified cases per rate):
+
+{noise_markdown(data['noise'])}
+
 - Visuals: [Figure 5](../figures/fig5_nisq_noise_and_ablations.png),
   [Figure 3](../figures/fig3_runtime_and_efficiency.png)
 
@@ -881,13 +930,15 @@ the best seed.”
 ### 3:45–5:00 — Omar Karim, slides 6–7
 
 “Finally, we test an idealized CNOT depolarizing channel on the selected
-angle and amplitude circuits. The exact evaluation count is {noise_n} samples
-per model and rate, as recorded in the CSV. The angle circuit has
-{angle_cnot_count} decomposed CNOTs. Amplitude has {amplitude_cnot_count},
-including Mottonen preparation. Both circuits degrade as noise
-increases. On the {noise_n}-case diagnostic, angle Macro F1 falls from
+re-uploading, angle, and amplitude circuits. The exact evaluation count is
+{noise_n} samples per circuit and rate, as recorded in the CSV. Re-uploading
+uses {reupload_cnot_count} CNOTs, angle uses {angle_cnot_count}, and amplitude
+uses {amplitude_cnot_count}, including Mottonen preparation. On the
+{noise_n}-case diagnostic, re-uploading Macro F1 changes from
+{float(reupload_noise_ideal['test_f1']):.4f} to
+{float(reupload_noise['test_f1']):.4f}, angle changes from
 {float(angle_noise_ideal['test_f1']):.4f} to
-{float(angle_noise['test_f1']):.4f}, and amplitude falls from
+{float(angle_noise['test_f1']):.4f}, and amplitude changes from
 {float(amplitude_noise_ideal['test_f1']):.4f} to
 {float(amplitude_noise['test_f1']):.4f} at the largest tested rate. This
 measures one specified channel, not hardware characterization.
@@ -940,9 +991,11 @@ and NumPy-only verification suite are in the repository. Thank you.”
 
 9. **What does NISQ noise reveal about amplitude state preparation?**
    Each rate uses exactly n_eval_samples={noise_n} cases. Depolarizing noise
-   follows decomposed CNOTs on both wires. Mottonen preparation adds CNOT
-   overhead, and the measured angle/amplitude scores degrade at the highest
-   tested rate. This is a simulator result, not hardware characterization.
+   follows decomposed CNOTs on both wires. Re-uploading, angle, and amplitude
+   use {reupload_cnot_count}, {angle_cnot_count}, and {amplitude_cnot_count}
+   CNOTs respectively. Mottonen preparation adds CNOT overhead, and all three
+   models are compared across the measured rates. This is a simulator result,
+   not hardware characterization.
 
 10. **Can these results prove a model is universally better?**
     The Top-8 controls, kernel comparison, multi-Z readout, learning curve,
@@ -1046,7 +1099,23 @@ def _draw_paragraph(canvas, text, x, y, width, font_size=7.6, leading=None):
     return y - height - 4
 
 
-def _draw_table(canvas, rows, x, y_top, widths, font_size=6.7, row_height=None):
+def _draw_table(
+    canvas,
+    rows,
+    x,
+    y_top,
+    widths,
+    font_size=6.7,
+    row_height=None,
+    max_width=520,
+):
+    table_width = sum(widths)
+    if table_width > max_width:
+        raise ValueError(
+            f"PDF table width {table_width} pt exceeds its {max_width} pt column"
+        )
+    if x + table_width > letter[0] - 36:
+        raise ValueError("PDF table extends beyond the right content margin")
     table = Table(rows, colWidths=widths, rowHeights=row_height)
     table.setStyle(
         TableStyle(
@@ -1067,7 +1136,7 @@ def _draw_table(canvas, rows, x, y_top, widths, font_size=6.7, row_height=None):
             ]
         )
     )
-    _, height = table.wrap(sum(widths), y_top)
+    _, height = table.wrap(table_width, y_top)
     if y_top - height < 34:
         raise RuntimeError("PDF table overflow")
     table.drawOn(canvas, x, y_top - height)
@@ -1098,10 +1167,10 @@ def _draw_image(canvas, path, x, y_top, width, height):
 
 def build_pdf(data):
     from reportlab.pdfgen import canvas as pdf_canvas
+    from reportlab.pdfbase.pdfmetrics import stringWidth
 
     output = ROOT / "report" / "qhorizon_2026_grid_stability_report.pdf"
     output.parent.mkdir(parents=True, exist_ok=True)
-    page_width, page_height = letter
     pdf = pdf_canvas.Canvas(str(output), pagesize=letter, pageCompression=1)
     pdf.setTitle("Q//Horizon 2026 Grid Stability Research Report")
     pdf.setAuthor("Ahmed Hassan, Ziad Adel, Ahmed Seif, Omar Karim")
@@ -1112,46 +1181,68 @@ def build_pdf(data):
     learning = data["learning"]
     noise = data["noise"]
     significance = data["significance"]
+    full_x = 46
+    half_left_x = 36
+    half_right_x = 326
+    half_width = 250
 
     _draw_header(pdf, "Benchmark question, guardrails, and core results", 1)
-    _draw_label(pdf, "Dataset and scientific guardrails", 36, 728)
+    pdf.setFont("Helvetica", 8)
+    pdf.setFillColor(colors.HexColor("#5A6673"))
+    author_prefix = "Ahmed Hassan, Ziad Adel, Ahmed Seif, Omar Karim"
+    author_x = 36
+    author_y = 725
+    pdf.drawString(author_x, author_y, author_prefix)
+    dash_x = author_x + stringWidth(author_prefix, "Helvetica", 8) + 4
+    pdf.setStrokeColor(colors.HexColor("#5A6673"))
+    pdf.setLineWidth(0.8)
+    pdf.line(dash_x, author_y + 3, dash_x + 9, author_y + 3)
+    pdf.drawString(dash_x + 14, author_y, "AUC | Q//Horizon 2026")
+    _draw_label(pdf, "Dataset and scientific guardrails", half_left_x, 705)
     y = _draw_paragraph(
         pdf,
         "UCI Electrical Grid Stability Simulated Data, ID 471, DOI 10.24432/C5PG66. "
         "The target-leaking stab field and dependent p1 = -(p2+p3+p4) are removed. "
-        "The frozen split is stratified 1,200/300/500. Train-only scaling and MI "
-        "ranking prevent test leakage. Balanced class weights or training-only "
-        "pos_weight address class imbalance. Hyperparameters and checkpoints are "
-        "selected by validation Macro F1 only.",
-        36,
-        713,
-        258,
-        7.4,
+        "A frozen stratified 1,200/300/500 split is retained. Scaling and MI ranking "
+        "use training data only. Validation Macro F1 selects models and checkpoints.",
+        half_left_x,
+        690,
+        half_width,
+        7.2,
     )
-    y = _draw_paragraph(
-        pdf,
-        "Stable is class 1. Unstable is class 0. Each circuit has at most eight "
-        "qubits. Three fixed seeds are used. Core predictions and the frozen split "
-        "are retained. New experiments are saved as separate ablations.",
-        36,
-        y,
-        258,
-        7.4,
-    )
-    _draw_label(pdf, "Headline interpretation", 36, y - 3)
     _draw_paragraph(
         pdf,
-        f"The core RBF-SVM test Macro F1 is {fmt_mean_std(master['rbf_svm'], 'test_f1')}. "
-        f"The strongest VQC, {data['best_vqc_name']}, reaches "
-        f"{fmt_mean_std(master[data['best_vqc_name']], 'test_f1')}. This is a "
-        "dataset- and architecture-specific comparison, not a universal quantum claim.",
-        36,
-        y - 18,
-        258,
-        7.4,
+        "Three fixed seeds are used. Balanced class weights or training-only "
+        "pos_weight address class imbalance. The 42 core runs and frozen split "
+        "are reused without retraining.",
+        half_left_x,
+        y,
+        half_width,
+        7.2,
     )
-    _draw_label(pdf, "Core test results (mean +/- SD)", 36, 505)
-    core_table = [["Model", "Acc.", "Macro F1", "ROC-AUC"]]
+    _draw_label(pdf, "Headline", half_left_x, 586)
+    _draw_paragraph(
+        pdf,
+        f"RBF-SVM test Macro F1 is {fmt_mean_std(master['rbf_svm'], 'test_f1')}. "
+        f"the strongest VQC, {data['best_vqc_name']}, reaches "
+        f"{fmt_mean_std(master[data['best_vqc_name']], 'test_f1')}. This is a "
+        "dataset- and architecture-specific result, not a universal quantum claim.",
+        half_left_x,
+        571,
+        half_width,
+        7.2,
+    )
+    _draw_label(pdf, "Core model comparison", half_right_x, 705)
+    _draw_image(
+        pdf,
+        "figures/fig2_model_comparison_bar.png",
+        half_right_x,
+        690,
+        250,
+        150,
+    )
+    _draw_label(pdf, "Core test results (mean +/- SD)", full_x, 515)
+    core_table = [["Model", "Accuracy", "Macro F1", "ROC-AUC", "Runtime s"]]
     for model_name in MODEL_ORDER:
         rows = master[model_name]
         label = model_name.replace("quantum_", "q_")
@@ -1163,99 +1254,65 @@ def build_pdf(data):
                 fmt_mean_std(rows, "test_acc"),
                 fmt_mean_std(rows, "test_f1"),
                 fmt_mean_std(rows, "test_roc_auc"),
+                f"{mean_std(rows, 'train_time_sec')[0]:.2f}",
             ]
         )
-    _draw_table(pdf, core_table, 36, 493, [148, 106, 125, 141], 6.4)
-
-    _draw_label(pdf, "Core model comparison", 316, 728)
-    _draw_image(pdf, "figures/fig2_model_comparison_bar.png", 316, 713, 260, 137)
-    _draw_image(pdf, "figures/fig1_f1_vs_depth_gates.png", 316, 562, 260, 127)
-    _draw_label(pdf, "Resource and runtime context", 316, 414)
-    _draw_paragraph(
+    _draw_table(
         pdf,
-        "The quantum models use PennyLane default.qubit. Decomposition makes "
-        "RX/RY/RZ/CNOT costs explicit, including amplitude state preparation. "
-        "The classical RBF-SVM fits this smooth tabular problem efficiently, "
-        "while VQC performance depends on encoding and optimization.",
-        316,
-        398,
-        260,
-        7.4,
+        core_table,
+        full_x,
+        500,
+        [180, 85, 85, 85, 85],
+        6.0,
+        max_width=520,
     )
+    _draw_label(pdf, "Figure 1. Core test F1 and decomposed circuit resources", full_x, 377)
+    _draw_image(pdf, "figures/fig1_f1_vs_depth_gates.png", full_x, 362, 520, 215)
     _draw_paragraph(
         pdf,
-        "Source: results/metrics/master_results.csv. The master contains the "
-        "42 completed seed/configuration rows. This report does not retrain them.",
-        316,
-        333,
-        260,
-        7.1,
+        "Figure 1. Dashed baselines show classical reference F1. Points summarize "
+        "the three saved quantum seeds at each depth or gate count.",
+        full_x,
+        140,
+        520,
+        7.0,
+        8.5,
     )
     pdf.showPage()
 
-    _draw_header(pdf, "Quantum architecture and controlled feature comparisons", 2)
-    _draw_label(pdf, "Four VQCs and one fidelity-kernel map", 36, 728)
-    circuit_rows = [
-        ["Model", "Qubits", "Encoding / purpose"],
+    _draw_header(pdf, "Quantum architectures and controlled comparisons", 2)
+    _draw_label(pdf, "Five circuit architectures", half_left_x, 724)
+    architecture_rows = [
+        ["Model", "Q", "Encoding / purpose"],
         ["Angle VQC", "8", "One train-only MI feature per wire"],
         ["Dense angle", "6", "All 11 inputs across RY and RZ"],
-        ["Amplitude", "4", "11 standardized values in 16 amplitudes"],
-        ["Re-uploading", "4", "All 11 inputs in every block"],
-        ["Fidelity kernel", "8", "Two RY / CNOT ring / pairwise RZ blocks"],
+        ["Amplitude", "4", "11 values in a 16-amplitude state"],
+        ["Re-upload", "4", "All 11 inputs in each block"],
+        ["Fidelity kernel", "8", "RY / CNOT ring / pairwise RZ"],
     ]
-    _draw_table(pdf, circuit_rows, 36, 713, [95, 44, 377], 7)
-    _draw_label(pdf, "Trainable circuit and readout rationale", 36, 619)
-    y = _draw_paragraph(
+    _draw_table(
         pdf,
-        "The VQCs use StronglyEntanglingLayers and an affine readout "
-        "alpha * <Z0> + beta. The multi-Z variant replaces this scalar with "
-        "Linear(8, 1), yielding 81 parameters at L=3. The 8-qubit kernel map "
-        "uses two repetitions: RY(x_q) on each wire, a directed ring of CNOTs, "
-        "then RZ(x_q*x_(q+1)) on the next wire, modulo eight. Its returned "
-        "statevectors generate exact fidelity Gram matrices.",
-        36,
-        602,
-        258,
-        7.4,
+        architecture_rows,
+        half_left_x,
+        709,
+        [78, 28, 144],
+        6.0,
+        max_width=250,
     )
-    _draw_label(pdf, "Top-8 MI control (train-only ranking)", 36, y - 2)
+    _draw_label(pdf, "Readout rationale", half_left_x, 611)
     _draw_paragraph(
         pdf,
-        "Features: " + ", ".join(data["top_features"]) + ".",
-        36,
-        y - 17,
-        258,
-        7.2,
-    )
-    top8_table = [["Control", "Inputs", "SV / Params", "Test F1"]]
-    for name, label in [
-        ("rbf_svm_top8", "Top-8 RBF-SVM"),
-        ("param_matched_mlp_top8", "Top-8 MLP"),
-        ("mlp_capacity_79p", "79p MLP"),
-    ]:
-        rows = [row for row in top8 if row["model_name"] == name]
-        top8_table.append(
-            [
-                label,
-                str(int(rows[0]["num_features"])),
-                str(int(rows[0]["trainable_params"])),
-                fmt_mean_std(rows, "test_f1"),
-            ]
-        )
-    _draw_table(pdf, top8_table, 36, 499, [110, 50, 55, 107], 6.5)
-    _draw_paragraph(
-        pdf,
-        f"The Top-8 RBF-SVM scores {fmt_mean_std([row for row in top8 if row['model_name'] == 'rbf_svm_top8'], 'test_f1')}. "
-        f"The standard angle VQC scores {fmt_mean_std(master['quantum_angle_8q'], 'test_f1')}. "
-        "This directly controls feature count but cannot make distinct model "
-        "families equivalent.",
-        36,
-        429,
-        258,
-        7.2,
+        "VQCs use StronglyEntanglingLayers and an affine alpha * <Z0> + beta "
+        "readout. The multi-Z variant uses Linear(8, 1), for 81 parameters at "
+        "L=3. The kernel repeats RY encoding, a directed CNOT ring, and pairwise "
+        "RZ encoding twice. Statevectors form exact fidelity Gram matrices.",
+        half_left_x,
+        596,
+        250,
+        7.0,
     )
 
-    _draw_label(pdf, "Circuit schematics (decomposed model families)", 316, 728)
+    _draw_label(pdf, "Circuit schematics (2 x 2)", half_right_x, 724)
     circuit_images = [
         "figures/circuit_quantum_angle_8q.png",
         "figures/circuit_quantum_dense_angle.png",
@@ -1263,79 +1320,123 @@ def build_pdf(data):
         "figures/circuit_quantum_reuploading.png",
     ]
     image_positions = [
-        (316, 711),
-        (448, 711),
-        (316, 562),
-        (448, 562),
+        (half_right_x, 706),
+        (half_right_x + 128, 706),
+        (half_right_x, 570),
+        (half_right_x + 128, 570),
     ]
     for image_path, (x, y_top) in zip(circuit_images, image_positions):
-        _draw_image(pdf, image_path, x, y_top, 124, 125)
-    _draw_label(pdf, "Fidelity map elementary resources", 316, 413)
+        _draw_image(pdf, image_path, x, y_top, 122, 126)
+
+    _draw_label(pdf, "Top-8 feature controls", half_left_x, 421)
+    top8_table = [["Control", "Inputs", "SV / params", "Test F1"]]
+    for name, label in [
+        ("rbf_svm_top8", "Top-8 RBF"),
+        ("param_matched_mlp_top8", "Top-8 MLP"),
+        ("mlp_capacity_79p", "79p MLP"),
+    ]:
+        family = [row for row in top8 if row["model_name"] == name]
+        top8_table.append(
+            [
+                label,
+                str(int(family[0]["num_features"])),
+                str(int(family[0]["trainable_params"])),
+                fmt_mean_std(family, "test_f1"),
+            ]
+        )
+    _draw_table(
+        pdf,
+        top8_table,
+        half_left_x,
+        406,
+        [100, 42, 58, 55],
+        5.8,
+        max_width=255,
+    )
+    _draw_paragraph(
+        pdf,
+        "Top-8 inputs: " + ", ".join(data["top_features"]) + ". The RBF-SVM "
+        f"reaches {fmt_mean_std([row for row in top8 if row['model_name'] == 'rbf_svm_top8'], 'test_f1')}. "
+        "the matched MLP and 79-parameter control separate feature-count and "
+        "capacity effects.",
+        half_left_x,
+        344,
+        255,
+        6.7,
+    )
+    _draw_label(pdf, "Fidelity resources", half_right_x, 421)
     _draw_paragraph(
         pdf,
         f"Feature map: depth {int(kernel[0]['feature_map_depth'])}, "
-        f"{int(kernel[0]['feature_map_cnots'])} CNOTs. The full overlap circuit "
-        f"U-dagger(x')U(x) is estimated at depth {int(kernel[0]['overlap_depth'])} "
-        f"and {int(kernel[0]['overlap_cnots'])} CNOTs. Statevector reuse avoids "
-        "simulating every overlap pair independently.",
-        316,
-        396,
-        260,
-        7.4,
+        f"{int(kernel[0]['feature_map_cnots'])} CNOTs. Full overlap estimate: "
+        f"depth {int(kernel[0]['overlap_depth'])}, "
+        f"{int(kernel[0]['overlap_cnots'])} CNOTs.",
+        half_right_x,
+        406,
+        250,
+        6.8,
     )
-    _draw_label(pdf, "Why compare angle, amplitude, and re-uploading?", 316, 332)
+    _draw_label(pdf, "Encoding comparison", half_right_x, 355)
     _draw_paragraph(
         pdf,
-        "Angle encoding preserves one selected scalar per wire. Amplitude "
-        "embedding compresses inputs through L2 normalization but pays "
-        "Mottonen state-preparation gates. Re-uploading repeatedly exposes "
-        "all eleven features with learned scales. The ranking is therefore "
-        "architecture-specific rather than a universal encoding theorem.",
-        316,
-        315,
-        260,
-        7.4,
+        "Angle encoding preserves one scalar per wire. Amplitude embedding "
+        "normalizes the inputs and adds state-preparation gates. Re-uploading "
+        "repeats all eleven learned-scaled features on four wires. These "
+        "comparisons are architecture-specific.",
+        half_right_x,
+        340,
+        250,
+        6.8,
     )
     pdf.showPage()
 
-    _draw_header(pdf, "Kernel, observable readout, and low-data diagnostics", 3)
-    _draw_label(pdf, "Quantum fidelity kernel vs classical controls", 36, 728)
+    _draw_header(pdf, "Kernel, readout, and learning-curve diagnostics", 3)
+    _draw_label(pdf, "Figure 6. Controls and low-data learning curve", full_x, 727)
+    _draw_image(
+        pdf,
+        "figures/fig6_kernel_readout_and_learning_curve.png",
+        full_x,
+        711,
+        520,
+        205,
+    )
+
+    _draw_label(pdf, "Fidelity-kernel results", half_left_x, 484)
     _draw_table(
         pdf,
         [
-            ["Model", "C", "Depth", "CNOTs", "Macro F1", "ROC-AUC"],
+            ["Model", "C", "Depth", "CNOTs", "F1"],
             [
-                "8q fidelity kernel",
+                "8q kernel",
                 f"{float(kernel[0]['C']):g}",
                 str(int(kernel[0]["feature_map_depth"])),
                 str(int(kernel[0]["feature_map_cnots"])),
                 fmt_mean_std(kernel, "test_f1"),
-                fmt_mean_std(kernel, "test_roc_auc"),
             ],
         ],
-        36,
-        713,
-        [100, 34, 43, 42, 94, 97],
-        6.4,
+        half_left_x,
+        469,
+        [82, 30, 42, 45, 56],
+        5.5,
+        max_width=255,
     )
     _draw_paragraph(
         pdf,
-        "C is selected by three-seed mean validation Macro F1 only. The fidelity "
-        "kernel uses the same eight Top-8 MI features as the angle VQC. "
-        f"Kernel F1: {fmt_mean_std(kernel, 'test_f1')}. Classical Top-8 RBF-SVM: "
-        f"{fmt_mean_std([row for row in top8 if row['model_name'] == 'rbf_svm_top8'], 'test_f1')}.",
-        36,
-        670,
-        258,
-        7.3,
+        "C is selected by three-seed mean validation F1. The kernel uses the "
+        "same Top-8 inputs as the angle VQC. Saved statevectors are reused to "
+        "form exact fidelity matrices.",
+        half_left_x,
+        428,
+        255,
+        6.6,
     )
-    _draw_label(pdf, "Multi-observable readout (81 parameters)", 36, 612)
+    _draw_label(pdf, "Multi-Z readout", half_left_x, 372)
     _draw_table(
         pdf,
         [
             ["Readout", "Params", "Macro F1", "ROC-AUC"],
             [
-                "8 x Pauli-Z",
+                "Eight-Z",
                 str(int(multi[0]["trainable_params"])),
                 fmt_mean_std(multi, "test_f1"),
                 fmt_mean_std(multi, "test_roc_auc"),
@@ -1347,14 +1448,16 @@ def build_pdf(data):
                 fmt_mean_std(master["quantum_angle_8q"], "test_roc_auc"),
             ],
         ],
-        36,
-        596,
-        [82, 50, 105, 107],
-        6.4,
+        half_left_x,
+        357,
+        [75, 45, 65, 70],
+        5.5,
+        max_width=255,
     )
-    _draw_label(pdf, "Low-data test Macro F1, mean +/- SD", 36, 534)
-    learn_groups = grouped_rows(learning, ["model_name", "training_size"])
-    learning_table = [["N", "Top-8 SVM", "Top-8 MLP", "Kernel", "Angle VQC"]]
+
+    _draw_label(pdf, "Learning-curve test Macro F1 (mean +/- SD)", half_right_x, 484)
+    learning_groups = grouped_rows(learning, ["model_name", "training_size"])
+    learning_table = [["N", "SVM", "MLP", "Kernel", "Angle"]]
     learning_models = [
         "rbf_svm_top8",
         "param_matched_mlp_top8",
@@ -1365,65 +1468,52 @@ def build_pdf(data):
         learning_table.append(
             [str(size)]
             + [
-                fmt_mean_std(learn_groups[(name, str(size))], "test_f1")
+                fmt_mean_std(learning_groups[(name, str(size))], "test_f1")
                 for name in learning_models
             ]
         )
     _draw_table(
         pdf,
         learning_table,
-        36,
-        518,
-        [26, 78, 78, 78, 84],
-        5.6,
+        half_right_x,
+        469,
+        [28, 56, 56, 56, 54],
+        5.1,
+        max_width=250,
     )
+    _draw_label(pdf, "Interpretation", half_right_x, 397)
     _draw_paragraph(
         pdf,
-        "Subsets below full N are stratified with random_state=42. The full-data "
-        "angle VQC reuses the saved L=3 core run. No model sees test labels during "
-        "selection.",
-        36,
-        447,
-        258,
-        7,
-    )
-
-    _draw_label(pdf, "Figure 6: readout, kernel, and learning curve", 316, 728)
-    _draw_image(pdf, "figures/fig6_kernel_readout_and_learning_curve.png", 316, 713, 260, 245)
-    _draw_label(pdf, "Low-data interpretation", 316, 453)
-    _draw_paragraph(
-        pdf,
-        "The curve measures performance as training sample size changes while "
-        "keeping the test cases fixed. It is an empirical comparison on one "
-        "split, not evidence that quantum models generally require fewer data.",
-        316,
-        437,
-        260,
-        7.4,
-    )
-    _draw_label(pdf, "Training and implementation", 316, 371)
-    _draw_paragraph(
-        pdf,
-        "Classical MLP and VQC runs use 40 epochs, batch size 32, Adam at 0.02, "
-        "validation Macro F1 checkpoint selection, and training-only class weights. "
-        "The kernel uses precomputed exact fidelity matrices and a validation-tuned "
-        "SVC. The shared test set supports paired comparisons.",
-        316,
-        354,
-        260,
-        7.4,
+        "Below full N, subsets are stratified with random_state=42 and the same "
+        "test cases are retained. The full-data angle VQC reuses its saved L=3 "
+        "core run. This is a one-split diagnostic, not a general low-data claim.",
+        half_right_x,
+        382,
+        250,
+        6.7,
     )
     pdf.showPage()
 
     _draw_header(pdf, "NISQ noise, paired inference, and project disclosure", 4)
-    _draw_label(pdf, "CNOT depolarizing-noise stress test", 36, 728)
-    n_eval = sorted({int(row["n_eval_samples"]) for row in noise})
+    _draw_label(pdf, "Figure 5. Three-circuit CNOT depolarizing-noise test", full_x, 727)
+    _draw_image(
+        pdf,
+        "figures/fig5_nisq_noise_and_ablations.png",
+        full_x,
+        711,
+        520,
+        175,
+    )
     rates = sorted({float(row["p"]) for row in noise})
-    noise_rows = [["Circuit", "CNOT", "N"] + [f"p={rate:g}" for rate in rates]]
-    for name in ("quantum_angle_8q", "quantum_amplitude"):
+    noise_table = [["Circuit", "CNOTs", "N"] + [f"p={rate:g}" for rate in rates]]
+    for name in (
+        "quantum_reuploading",
+        "quantum_angle_8q",
+        "quantum_amplitude",
+    ):
         family = [row for row in noise if row["model_name"] == name]
         by_rate = {float(row["p"]): row for row in family}
-        noise_rows.append(
+        noise_table.append(
             [
                 name.replace("quantum_", ""),
                 str(int(family[0]["two_qubit_gates"])),
@@ -1431,63 +1521,89 @@ def build_pdf(data):
             ]
             + [f"{float(by_rate[rate]['test_f1']):.3f}" for rate in rates]
         )
-    _draw_table(pdf, noise_rows, 36, 713, [61, 25, 20, 28, 28, 28, 28, 28], 5.2)
-    _draw_paragraph(
+    _draw_label(pdf, "Noise scores (150 stratified samples per circuit and rate)", full_x, 519)
+    _draw_table(
         pdf,
-        f"Exact evaluation count from the CSV: {', '.join(str(value) for value in n_eval)} "
-        "samples per circuit and rate. A channel follows each decomposed CNOT on "
-        "both wires. Zero-noise predictions are checked against saved ideal "
-        "predictions. The amplitude circuit's state preparation adds CNOT exposure. "
-        "This is an idealized stress test, not hardware characterization.",
-        36,
-        673,
-        258,
-        7.2,
+        noise_table,
+        full_x,
+        504,
+        [160, 40, 35, 57, 57, 57, 57, 57],
+        5.1,
+        max_width=520,
     )
-    _draw_label(pdf, "Noise figure", 316, 728)
-    _draw_image(pdf, "figures/fig5_nisq_noise_and_ablations.png", 316, 713, 260, 150)
-    _draw_label(pdf, "ROC / confusion figure", 316, 545)
-    _draw_image(pdf, "figures/fig4_roc_and_confusion.png", 316, 531, 260, 132)
+    _draw_label(pdf, "Figure 4. Test ROC and selected confusion matrices", full_x, 443)
+    _draw_image(
+        pdf,
+        "figures/fig4_roc_and_confusion.png",
+        full_x,
+        428,
+        520,
+        125,
+    )
 
-    _draw_label(pdf, "Paired bootstrap and exact McNemar tests", 36, 552)
-    sig_table = [["A - B", "Delta F1", "95% CI", "Boot p", "McNemar p"]]
-    for row in significance:
-        sig_table.append(
+    by_comparison = {row["comparison"]: row for row in significance}
+    key_comparisons = [
+        "rbf_svm_vs_quantum_angle_8q",
+        "param_matched_mlp_vs_quantum_angle_8q",
+        "rbf_svm_top8_vs_quantum_angle_8q",
+        "rbf_svm_top8_vs_quantum_kernel_8q",
+        "quantum_angle_8q_vs_quantum_angle_8q_multi_z",
+        "quantum_angle_8q_vs_quantum_dense_angle",
+        "rbf_svm_vs_quantum_reuploading",
+        "param_matched_mlp_vs_quantum_reuploading",
+    ]
+    missing_comparisons = set(key_comparisons).difference(by_comparison)
+    if missing_comparisons:
+        raise ValueError(f"Missing PDF significance comparisons: {sorted(missing_comparisons)}")
+    significance_labels = {
+        "rbf_svm": "RBF-SVM",
+        "param_matched_mlp": "40-param MLP",
+        "rbf_svm_top8": "Top-8 RBF",
+        "quantum_angle_8q_L3": "Angle VQC L3",
+        "quantum_kernel_8q": "Fidelity kernel",
+        "quantum_angle_8q_multi_z_L3": "Eight-Z readout",
+        "quantum_dense_angle_L3": "Dense angle",
+        "quantum_reuploading_best_depth": "Re-upload L2",
+    }
+    significance_table = [["A - B", "Delta F1", "95% CI", "Boot p", "McNemar p"]]
+    for comparison in key_comparisons:
+        row = by_comparison[comparison]
+        model_a = significance_labels.get(row["model_a"], row["model_a"])
+        model_b = significance_labels.get(row["model_b"], row["model_b"])
+        significance_table.append(
             [
-                f"{row['model_a']} vs {row['model_b']}",
+                f"{model_a} vs {model_b}",
                 f"{float(row['delta_f1_a_minus_b']):+.3f}",
                 f"[{float(row['ci_low']):+.3f}, {float(row['ci_high']):+.3f}]",
                 fmt_p(row["p_two_sided_bootstrap"], digits=3),
                 fmt_p(row["mcnemar_p_exact_binomial"], digits=3),
             ]
         )
-    _draw_table(pdf, sig_table, 36, 536, [222, 59, 92, 54, 74], 5.6)
-    _draw_paragraph(
+    _draw_label(pdf, "Paired bootstrap and exact McNemar tests (8 key pairs of 11)", full_x, 286)
+    _draw_table(
         pdf,
-        "The bootstrap resamples paired test indices 2,000 times from the saved "
-        "three-seed ensemble probabilities. McNemar uses thresholded paired "
-        "correctness. These are exploratory because they share one frozen test set.",
-        36,
-        383,
-        520,
-        6.9,
+        significance_table,
+        full_x,
+        271,
+        [205, 52, 105, 65, 93],
+        5.1,
+        max_width=520,
     )
-    _draw_label(pdf, "AI disclosure, citations, and credits", 36, 336)
+    _draw_label(pdf, "AI disclosure, citation, and four-member credits", full_x, 164)
     _draw_paragraph(
         pdf,
-        "AI assistants supported code scaffolding, debugging, and document "
-        "generation. All metrics, predictions, figures, and deliverables are "
-        "generated from repository scripts and checked by the NumPy-only suite. "
-        "Dataset: UCI Electrical Grid Stability Simulated Data, ID 471, "
-        "DOI 10.24432/C5PG66. Team contributions: Ahmed Hassan (guardrails, "
-        "classical coordination, statistical experiments). Ziad Adel (VQC "
-        "architecture and circuit resources). Ahmed Seif (quantum encoding and "
-        "readout evaluation). Omar Karim (figures, notebook, report, slides, "
-        "and verification). Full disclosure: AI_USAGE_LOG.md.",
-        36,
-        320,
+        "AI assistants supported coding and document preparation. Metrics and "
+        "deliverables were checked by the NumPy-only verification suite. Dataset: "
+        "UCI Electrical Grid Stability Simulated Data, ID 471, DOI 10.24432/C5PG66. "
+        "Ahmed Hassan: guardrails, classical coordination, statistics. Ziad Adel: "
+        "VQC design and circuit resources. Ahmed Seif: encodings and readout. "
+        "Omar Karim: figures, notebook, report, slides, and verification. "
+        "See AI_USAGE_LOG.md.",
+        full_x,
+        149,
         520,
-        7,
+        6.2,
+        7.3,
     )
     pdf.showPage()
     pdf.save()
@@ -1595,8 +1711,10 @@ def _add_picture_fit(slide, path, x, y, width, height):
     with Image.open(image_path) as image:
         image_width, image_height = image.size
     scale = min(width / image_width, height / image_height)
-    draw_width = width * scale
-    draw_height = height * scale
+    draw_width = image_width * scale
+    draw_height = image_height * scale
+    assert draw_width >= 1.5
+    assert draw_height >= 1.0
     return slide.shapes.add_picture(
         str(image_path),
         Inches(x + (width - draw_width) / 2),
@@ -1660,6 +1778,11 @@ def build_pptx(data):
     amplitude_noisy = next(
         row for row in data["noise"]
         if row["model_name"] == "quantum_amplitude"
+        and float(row["p"]) == noise_max
+    )
+    reupload_noisy = next(
+        row for row in data["noise"]
+        if row["model_name"] == "quantum_reuploading"
         and float(row["p"]) == noise_max
     )
 
@@ -1762,26 +1885,20 @@ def build_pptx(data):
     )
     circuit_paths = [
         "figures/circuit_quantum_angle_8q.png",
+        "figures/circuit_quantum_reuploading.png",
         "figures/circuit_quantum_dense_angle.png",
         "figures/circuit_quantum_amplitude.png",
-        "figures/circuit_quantum_reuploading.png",
     ]
-    for path, (x, y) in zip(
+    for path, (x, y, width, height) in zip(
         circuit_paths,
-        [(6.4, 1.35), (9.55, 1.35), (6.4, 3.95), (9.55, 3.95)],
+        [
+            (6.4, 1.25, 2.8, 2.7),
+            (9.35, 1.25, 3.5, 2.7),
+            (6.4, 4.05, 2.8, 2.7),
+            (9.35, 4.05, 3.5, 2.7),
+        ],
     ):
-        _add_picture_fit(slide, path, x, y, 2.85, 2.15)
-    _add_text(
-        slide,
-        "Elementary gate set: RX / RY / RZ / CNOT. Circuit limit: 8 qubits.",
-        6.45,
-        6.42,
-        6.0,
-        0.4,
-        14,
-        COLORS["blue"],
-        True,
-    )
+        _add_picture_fit(slide, path, x, y, width, height)
 
     slide = presentation.slides.add_slide(blank)
     _add_slide_header(slide, "Core benchmark results and paired inference")
@@ -1873,9 +1990,11 @@ def build_pptx(data):
     _add_text(
         slide,
         f"Same stratified subset: n_eval_samples={noise_n}.\n"
-        f"At p={noise_max:g}, angle F1={float(angle_noisy['test_f1']):.4f}. "
-        f"Amplitude F1={float(amplitude_noisy['test_f1']):.4f}.\n"
-        f"Decomposed CNOTs: angle={int(angle_noisy['two_qubit_gates'])}, "
+        f"At p={noise_max:g}, re-upload F1={float(reupload_noisy['test_f1']):.4f}, "
+        f"angle F1={float(angle_noisy['test_f1']):.4f}, "
+        f"amplitude F1={float(amplitude_noisy['test_f1']):.4f}.\n"
+        f"Decomposed CNOTs: re-upload={int(reupload_noisy['two_qubit_gates'])}, "
+        f"angle={int(angle_noisy['two_qubit_gates'])}, "
         f"amplitude={int(amplitude_noisy['two_qubit_gates'])}.\n"
         "Idealized channel only. Not hardware characterization.",
         8.15,

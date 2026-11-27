@@ -4,6 +4,8 @@ import csv
 import json
 import math
 import unittest
+import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
@@ -294,7 +296,23 @@ class TestQHorizonSubmission(unittest.TestCase):
         )
 
         noise = read_csv(ROOT / "results" / "metrics" / "ablation_nisq_noise.csv")
-        self.assertEqual(len(noise), 10)
+        self.assertEqual(len(noise), 15)
+        self.assertEqual(
+            {row["model_name"] for row in noise},
+            {"quantum_reuploading", "quantum_angle_8q", "quantum_amplitude"},
+        )
+        self.assertEqual(
+            {
+                row["model_name"]: int(row["two_qubit_gates"])
+                for row in noise
+                if float(row["p"]) == 0.0
+            },
+            {
+                "quantum_reuploading": 8,
+                "quantum_angle_8q": 24,
+                "quantum_amplitude": 44,
+            },
+        )
         rates = {float(row["p"]) for row in noise}
         self.assertEqual(rates, {0.0, 0.005, 0.01, 0.02, 0.05})
         self.assertEqual({int(row["n_eval_samples"]) for row in noise}, {150})
@@ -302,7 +320,11 @@ class TestQHorizonSubmission(unittest.TestCase):
             for key, value in row.items():
                 if key != "model_name":
                     self.assertTrue(math.isfinite(float(value)), key)
-        for name in ("quantum_angle_8q", "quantum_amplitude"):
+        for name in (
+            "quantum_reuploading",
+            "quantum_angle_8q",
+            "quantum_amplitude",
+        ):
             family = [row for row in noise if row["model_name"] == name]
             by_rate = {float(row["p"]): row for row in family}
             self.assertEqual(len(by_rate), 5)
@@ -318,7 +340,7 @@ class TestQHorizonSubmission(unittest.TestCase):
             "ablation_quantum_kernel.csv": 3,
             "ablation_multi_readout.csv": 3,
             "ablation_learning_curve.csv": 48,
-            "ablation_significance.csv": 9,
+            "ablation_significance.csv": 11,
         }
         frames = {
             name: read_csv(ROOT / "results" / "metrics" / name)
@@ -368,6 +390,17 @@ class TestQHorizonSubmission(unittest.TestCase):
         self.assertEqual({int(row["seed"]) for row in learning}, SEEDS)
 
         significance = frames["ablation_significance.csv"]
+        rbf_validation_rows = [
+            row for row in significance if row["model_a"] == "rbf_svm"
+        ]
+        self.assertTrue(rbf_validation_rows)
+        self.assertTrue(
+            all(float(row["val_f1_a_mean"]) > 0.90 for row in rbf_validation_rows)
+        )
+        self.assertIn(
+            ("rbf_svm", "quantum_reuploading_best_depth"),
+            {(row["model_a"], row["model_b"]) for row in significance},
+        )
         self.assertTrue(
             all(
                 0.0 <= float(row[column]) <= 1.0
@@ -465,12 +498,31 @@ class TestQHorizonSubmission(unittest.TestCase):
         with pdf_path.open("rb") as handle:
             self.assertEqual(handle.read(5), b"%PDF-")
         pptx_path = ROOT / "slides" / "qhorizon_2026_grid_stability_deck.pptx"
-        pptx_package = pptx_path.read_bytes()
-        for slide_number in range(1, 8):
-            self.assertIn(
-                f"ppt/slides/slide{slide_number}.xml".encode("ascii"),
-                pptx_package,
-            )
+        namespaces = {
+            "a": "http://schemas.openxmlformats.org/drawingml/2006/main",
+            "p": "http://schemas.openxmlformats.org/presentationml/2006/main",
+        }
+        with zipfile.ZipFile(pptx_path) as package:
+            for slide_number in range(1, 8):
+                slide_name = f"ppt/slides/slide{slide_number}.xml"
+                self.assertIn(slide_name, package.namelist())
+                root = ET.fromstring(package.read(slide_name))
+                for picture in root.findall(".//p:pic", namespaces):
+                    extent = picture.find("./p:spPr/a:xfrm/a:ext", namespaces)
+                    self.assertIsNotNone(
+                        extent,
+                        f"Picture has no size in {slide_name}",
+                    )
+                    self.assertGreaterEqual(
+                        int(extent.get("cx")),
+                        1371600,
+                        f"Picture is narrower than 1.5 in in {slide_name}",
+                    )
+                    self.assertGreaterEqual(
+                        int(extent.get("cy")),
+                        914400,
+                        f"Picture is shorter than 1.0 in in {slide_name}",
+                    )
 
         summary_lines = (ROOT / "results" / "summary_table.md").read_text(
             encoding="utf-8"
@@ -509,11 +561,28 @@ class TestQHorizonSubmission(unittest.TestCase):
             (ROOT / "report" / "REPORT.md").read_text(encoding="utf-8"),
             (ROOT / "slides" / "PITCH_AND_QA.md").read_text(encoding="utf-8"),
         ]
+        significance_rows = read_csv(
+            ROOT / "results" / "metrics" / "ablation_significance.csv"
+        )
+        noise_cnot_counts = {
+            "quantum_reuploading": 8,
+            "quantum_angle_8q": 24,
+            "quantum_amplitude": 44,
+        }
         for document in docs:
             for model_name, score in key_f1.items():
                 self.assertIn(score, document, f"Stale {model_name} F1 in a deliverable")
             self.assertIn(kernel_f1, document, "Stale quantum-kernel F1 in a deliverable")
             self.assertIn(sample_count, document, "Missing exact noise sample count")
+            for model_name, cnot_count in noise_cnot_counts.items():
+                self.assertIn(
+                    f"| {model_name} | {cnot_count} | {sample_count} |",
+                    document,
+                    f"Missing noise-table row for {model_name}",
+                )
+            for row in significance_rows:
+                pair = f"| {row['model_a']} vs. {row['model_b']} |"
+                self.assertIn(pair, document, f"Missing significance row: {pair}")
 
     def test_report_slides_readme_and_code_hygiene(self):
         report = (ROOT / "report" / "REPORT.md").read_text(encoding="utf-8")

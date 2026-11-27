@@ -54,6 +54,20 @@ RBF_GAMMA_VALUES = ["scale", 0.01, 0.05, 0.1, 0.5]
 LEARNING_SIZES = [100, 300, 600, 1200]
 
 
+def _load_existing_frame(path, expected_rows, expected_models):
+    if not path.is_file():
+        return None
+    frame = pd.read_csv(path)
+    if (
+        len(frame) != expected_rows
+        or not {"model_name", "seed"}.issubset(frame.columns)
+        or set(frame["model_name"]) != set(expected_models)
+        or set(frame["seed"]) != set(SEED_VALUES)
+    ):
+        return None
+    return frame
+
+
 def _metric_values(y_true, probabilities):
     predictions = (probabilities >= 0.5).astype(np.int64)
     return {
@@ -772,13 +786,12 @@ def _model_validation_rows(model_name, master, kernel_frame, multi_frame, top8_f
     elif model_name == "rbf_svm_top8":
         frame = top8_frame
     else:
-        frame = master
+        frame = master[master["model_name"] == model_name]
         if model_name.startswith("quantum_"):
-            family = frame[frame["model_name"] == model_name]
             depth = int(
-                family.groupby("layers")["val_f1"].mean().idxmax()
+                frame.groupby("layers")["val_f1"].mean().idxmax()
             )
-            frame = family[family["layers"] == depth]
+            frame = frame[frame["layers"] == depth]
     return frame
 
 
@@ -795,6 +808,8 @@ def run_significance(data, kernel_frame, multi_frame, top8_frame):
         ("quantum_angle_8q", "quantum_dense_angle"),
         ("quantum_angle_8q", "quantum_amplitude"),
         ("quantum_angle_8q", "quantum_reuploading"),
+        ("rbf_svm", "quantum_reuploading"),
+        ("param_matched_mlp", "quantum_reuploading"),
     ]
     display_names = {
         "quantum_angle_8q": "quantum_angle_8q_L3",
@@ -960,6 +975,7 @@ def _mean_std(frame, group_keys, metric):
 
 def save_figure6(top8_frame, multi_frame, kernel_frame, learning_frame):
     master = pd.read_csv(METRICS / "master_results.csv")
+    top8_frame = pd.read_csv(METRICS / "ablation_top8_control.csv")
     selected_core = {}
     for model_name in ("quantum_angle_8q",):
         family = master[master["model_name"] == model_name]
@@ -1073,34 +1089,86 @@ def main():
     (ROOT / "figures").mkdir(parents=True, exist_ok=True)
     with np.load(ROOT / "data" / "processed" / "data_splits.npz", allow_pickle=True) as split:
         data = {key: split[key].copy() for key in split.files}
-    top8 = data["top8_idx"]
-    train_states = _statevectors(
-        _fidelity_feature_map(),
-        data["X_train_ang"][:, top8],
-        "training",
+    kernel_path = METRICS / "ablation_quantum_kernel.csv"
+    multi_path = METRICS / "ablation_multi_readout.csv"
+    learning_path = METRICS / "ablation_learning_curve.csv"
+    kernel_frame = _load_existing_frame(
+        kernel_path,
+        3,
+        {"quantum_kernel_8q"},
     )
-    val_states = _statevectors(
-        _fidelity_feature_map(),
-        data["X_val_ang"][:, top8],
-        "validation",
+    multi_frame = _load_existing_frame(
+        multi_path,
+        3,
+        {"quantum_angle_8q_multi_z"},
     )
-    test_states = _statevectors(
-        _fidelity_feature_map(),
-        data["X_test_ang"][:, top8],
-        "test",
+    learning_frame = _load_existing_frame(
+        learning_path,
+        48,
+        {
+            "rbf_svm_top8",
+            "param_matched_mlp_top8",
+            "quantum_kernel_8q",
+            "quantum_angle_8q",
+        },
     )
+    top8_frame = pd.read_csv(METRICS / "ablation_top8_control.csv")
 
-    kernel_result = run_quantum_kernel(
-        data,
-        train_states,
-        val_states,
-        test_states,
+    top8_predictions_exist = all(
+        _prediction_path("rbf_svm_top8", seed).is_file()
+        for seed in SEED_VALUES
     )
-    top8_frame, _ = save_top8_svm_predictions(data)
-    multi_frame = run_multi_readout(data)
-    learning_frame = run_learning_curve(data, kernel_result)
-    run_significance(data, kernel_result["frame"], multi_frame, top8_frame)
-    save_figure6(top8_frame, multi_frame, kernel_result["frame"], learning_frame)
+    if not top8_predictions_exist:
+        top8_frame, _ = save_top8_svm_predictions(data)
+
+    kernel_result = None
+    if kernel_frame is None or learning_frame is None:
+        top8 = data["top8_idx"]
+        train_states = _statevectors(
+            _fidelity_feature_map(),
+            data["X_train_ang"][:, top8],
+            "training",
+        )
+        val_states = _statevectors(
+            _fidelity_feature_map(),
+            data["X_val_ang"][:, top8],
+            "validation",
+        )
+        test_states = _statevectors(
+            _fidelity_feature_map(),
+            data["X_test_ang"][:, top8],
+            "test",
+        )
+        if kernel_frame is None:
+            kernel_result = run_quantum_kernel(
+                data,
+                train_states,
+                val_states,
+                test_states,
+            )
+            kernel_frame = kernel_result["frame"]
+        else:
+            train_kernel, val_kernel, test_kernel = _fidelity_matrices(
+                train_states,
+                val_states,
+                test_states,
+            )
+            kernel_result = {
+                "frame": kernel_frame,
+                "train_kernel": train_kernel,
+                "val_kernel": val_kernel,
+                "test_kernel": test_kernel,
+            }
+    if kernel_result is None:
+        kernel_result = {"frame": kernel_frame}
+
+    if multi_frame is None:
+        multi_frame = run_multi_readout(data)
+    if learning_frame is None:
+        learning_frame = run_learning_curve(data, kernel_result)
+
+    run_significance(data, kernel_frame, multi_frame, top8_frame)
+    save_figure6(top8_frame, multi_frame, kernel_frame, learning_frame)
     print("Saved all four winning ablations and figures/fig6_kernel_readout_and_learning_curve.png")
 
 

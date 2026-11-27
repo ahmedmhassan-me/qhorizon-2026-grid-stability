@@ -145,6 +145,10 @@ def train_mlp(
 
 
 def run_top8_controls() -> pd.DataFrame:
+    output_path = "results/metrics/ablation_top8_control.csv"
+    if os.path.exists(output_path):
+        return pd.read_csv(output_path)
+
     data = np.load("data/processed/data_splits.npz", allow_pickle=True)
     top8 = data["top8_idx"]
     X_train_full = data["X_train_std"]
@@ -244,7 +248,7 @@ def run_top8_controls() -> pd.DataFrame:
             )
         )
     frame = pd.DataFrame(rows)
-    frame.to_csv("results/metrics/ablation_top8_control.csv", index=False)
+    frame.to_csv(output_path, index=False)
     return frame
 
 
@@ -311,16 +315,20 @@ def run_noise_ablation() -> pd.DataFrame:
     )
     rows = []
     selected_models = [
-        ("quantum_angle_8q", 8),
-        ("quantum_amplitude", 4),
+        ("quantum_angle_8q", 8, None, None),
+        ("quantum_amplitude", 4, None, None),
+        ("quantum_reuploading", 4, 2, 100),
     ]
-    for name, qubits in selected_models:
-        layers = depths[name]
+    for name, qubits, selected_layers, selected_seed in selected_models:
+        layers = selected_layers if selected_layers is not None else depths[name]
         family = master[
             (master["model_name"] == name)
             & (master["layers"] == layers)
         ]
-        best_row = family.loc[family["val_f1"].idxmax()]
+        if selected_seed is None:
+            best_row = family.loc[family["val_f1"].idxmax()]
+        else:
+            best_row = family[family["seed"] == selected_seed].iloc[0]
         checkpoint_path = (
             f"results/models/{name}_L{layers}_seed{int(best_row['seed'])}.pt"
         )
@@ -348,6 +356,33 @@ def run_noise_ablation() -> pd.DataFrame:
                     qml.RZ(features[..., 6 + wire], wires=wire)
                 qml.StronglyEntanglingLayers(circuit_weights, wires=range(6))
                 return qml.expval(qml.PauliZ(0))
+        elif name == "quantum_reuploading":
+            X_test = data["X_test_ang"]
+            input_scale = checkpoint["input_scale"]
+            device = qml.device("default.qubit", wires=4)
+            @qml.qnode(device, interface="torch", diff_method="backprop")
+            def circuit(features, circuit_weights, circuit_input_scale):
+                for block in range(layers):
+                    for wire in range(4):
+                        qml.RY(
+                            circuit_input_scale[block, wire] * features[..., wire],
+                            wires=wire,
+                        )
+                    for wire in range(4):
+                        qml.RZ(
+                            circuit_input_scale[block, 4 + wire] * features[..., 4 + wire],
+                            wires=wire,
+                        )
+                    for wire in range(3):
+                        qml.RX(
+                            circuit_input_scale[block, 8 + wire] * features[..., 8 + wire],
+                            wires=wire,
+                        )
+                    qml.StronglyEntanglingLayers(
+                        circuit_weights[block:block + 1],
+                        wires=range(4),
+                    )
+                return qml.expval(qml.PauliZ(0))
         else:
             X_test = data["X_test_std"]
             device = qml.device("default.qubit", wires=4)
@@ -367,7 +402,12 @@ def run_noise_ablation() -> pd.DataFrame:
         operation_sequences = []
         for sample_index in indices:
             sample = torch.tensor(X_test[sample_index], dtype=torch.float32)
-            operation_sequences.append(decomposed_operations(circuit, sample, weights))
+            if name == "quantum_reuploading":
+                operation_sequences.append(
+                    decomposed_operations(circuit, sample, weights, input_scale)
+                )
+            else:
+                operation_sequences.append(decomposed_operations(circuit, sample, weights))
 
         for p in [0.0, 0.005, 0.01, 0.02, 0.05]:
             probs = []
@@ -420,7 +460,7 @@ def save_ablation_figure(
     master: pd.DataFrame,
 ) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
-    for name in ["quantum_angle_8q", "quantum_amplitude"]:
+    for name in ["quantum_angle_8q", "quantum_amplitude", "quantum_reuploading"]:
         frame = noise_frame[noise_frame["model_name"] == name]
         cnot_count = int(frame["two_qubit_gates"].iloc[0])
         axes[0].plot(
@@ -447,14 +487,21 @@ def save_ablation_figure(
         else:
             full_rows = master[master["model_name"] == full_name]
         full_mean = full_rows["test_f1"].mean()
-        axes[1].bar(
-            x_positions[index] - width / 2,
-            full_mean,
-            width,
-            label="11 features" if index == 0 else None,
-            color="steelblue",
-        )
-        if top8_name is not None:
+        if top8_name is None:
+            axes[1].bar(
+                x_positions[index],
+                full_mean,
+                width,
+                color="steelblue",
+            )
+        else:
+            axes[1].bar(
+                x_positions[index] - width / 2,
+                full_mean,
+                width,
+                label="11 features" if index == 0 else None,
+                color="steelblue",
+            )
             top8_rows = top8_frame[top8_frame["model_name"] == top8_name]
             axes[1].bar(
                 x_positions[index] + width / 2,
