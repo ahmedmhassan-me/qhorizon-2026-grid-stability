@@ -61,6 +61,12 @@ Each team is scored out of 100 points. Your code and report are scored before th
 
 Ties are broken by the Fair comparison score, then by Depth of insight.
 
+## Adjusted Code-and-Report Total
+
+For repository grading, Presentation is excluded because it requires an in-person assessment.
+The adjusted 85-point total comprises Working solution (20), Quantum model design (20),
+Fair comparison (20), Depth of insight (15), and Code and report quality (10).
+
 ### Presentation (15 points)
 
 |Criterion|Points|What judges look for|

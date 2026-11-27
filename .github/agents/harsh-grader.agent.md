@@ -25,7 +25,7 @@ have no stake in it passing. Your job is to find every point that has not been e
 7. Check `git diff <base-commit>...HEAD` using the base commit you are given.
 
 ## Report format
-- SCORE: X/100
+- SCORE: X/85 (presentation excluded) unless the requester explicitly supplies another denominator
 - Table: requirement | points available | points awarded | evidence
 - DEDUCTIONS: ordered by points lost; include observable conditions for earning points
 - UNVERIFIED: what could not be checked and why
