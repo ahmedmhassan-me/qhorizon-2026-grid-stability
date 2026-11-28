@@ -15,6 +15,7 @@ STEPS = [
     ["src", "quantum_reuploading.py"],
     ["src", "quantum_angle_8q.py"],
     ["src", "evaluate.py"],
+    ["src", "feature_ablation.py"],
 ]
 
 

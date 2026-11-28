@@ -185,6 +185,46 @@ class TestQHorizonSubmission(unittest.TestCase):
                 f"{relative_path} must use batch size 64",
             )
 
+    def test_reported_runtime_values_match_master_results(self):
+        master = pd.read_csv(MASTER_CSV)
+        report = (REPO_ROOT / "report" / "report.md").read_text(encoding="utf-8")
+        readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+
+        selected = [
+            ("RBF-SVM", "rbf_svm", 0),
+            ("Random forest", "random_forest", 0),
+            ("31-param MLP", "param_matched_mlp", 2),
+            ("8-qubit angle (L=3)", "quantum_angle_8q", 3),
+            ("Dense angle (L=3)", "quantum_dense_angle", 3),
+            ("Re-uploading (L=2)", "quantum_reuploading", 2),
+            ("Amplitude (L=3)", "quantum_amplitude", 3),
+        ]
+        for label, name, layers in selected:
+            rows = master[(master["model_name"] == name) & (master["layers"] == layers)]
+            runtime = float(rows["train_time_sec"].mean())
+            if label == "31-param MLP":
+                # Report labels are kept in human-readable form.
+                name_text = "31-param MLP"
+            else:
+                name_text = label
+            self.assertIn(f"{runtime:.2f} s", report, f"Report runtime mismatch for {name_text}")
+            self.assertIn(f"{runtime:.2f}", readme, f"README runtime mismatch for {name_text}")
+
+    def test_feature_ablation_artifact_exists(self):
+        required = [
+            "results/metrics/feature_ablation.csv",
+            "src/feature_ablation.py",
+        ]
+        missing = [path for path in required if not (REPO_ROOT / path).is_file()]
+        self.assertEqual(missing, [], f"Missing feature-ablation artifacts: {missing}")
+        ablation = pd.read_csv(REPO_ROOT / "results" / "metrics" / "feature_ablation.csv")
+        self.assertEqual(len(ablation), 6)
+        summary = ablation.groupby("feature_set")[["test_f1", "test_roc_auc"]].mean()
+        self.assertGreater(float(summary.loc["full_11", "test_f1"]), float(summary.loc["top8", "test_f1"]))
+        report = (REPO_ROOT / "report" / "report.md").read_text(encoding="utf-8")
+        self.assertIn("Controlled feature ablation", report)
+        self.assertIn("5.62-point", report)
+
     def test_reproduce_notebook_has_saved_outputs(self):
         with open(NOTEBOOK_PATH, encoding="utf-8") as f:
             nb = json.load(f)

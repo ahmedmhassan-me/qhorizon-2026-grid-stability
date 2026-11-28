@@ -57,8 +57,8 @@ th { background:#eee9de; }
   <h2>Angle 8-qubit - 8 qubits</h2>
   <p>Mutual information selects eight features using training data only. Each selected feature maps to one wire, preserving a direct feature-to-wire correspondence under the NISQ limit.</p>
   <h2>Training and readout</h2>
-  <p>Adam minimizes binary cross-entropy for 25-30 epochs. Validation Macro F1 chooses the best checkpoint and circuit depth. A trainable scale and bias converts each Pauli-Z expectation into a calibrated binary logit.</p>
-  <p>All four quantum scripts use 25 training epochs and batch size 64. Settings are held constant across depth candidates, and only validation Macro F1 selects checkpoints and depth.</p>
+  <p>Adam minimizes binary cross-entropy for 25 epochs. Validation Macro F1 chooses the best checkpoint and circuit depth. A trainable scale and bias converts each Pauli-Z expectation into a calibrated binary logit.</p>
+  <p>All four quantum scripts use 25 training epochs and batch size 64. Adam's 0.02 learning rate is a fixed small-model control, not an optimized claim. It stays in the stable range used for this ansatz and avoids both higher-variance rates and substantially longer trials. Only validation Macro F1 selects checkpoints and depth.</p>
   <div class="footer">Reproducible circuit setup / Page 2 of 4</div>
 </section>
 <section class="page">
@@ -76,9 +76,9 @@ th { background:#eee9de; }
     <tr><td>Re-uploading (L=2)</td><td>65.40% +/- 0.72</td><td>57.54% +/- 0.95</td><td>69.54% +/- 0.39</td></tr>
   </table>
   <p><b>Fairness.</b> All models use the same frozen partitions, three seeds, and eight training-selected features. Classical tuning and quantum depth selection use validation Macro F1 only.</p>
-  <p class="small"><b>Runtime:</b> RBF-SVM 0.58 s fit; random forest 0.89 s; MLP 10.95 s; amplitude 31.38 s; re-uploading 41.97 s; dense angle 55.75 s; 8-qubit angle 109.28 s.</p>
-  <p class="small">Validation selection cost, once per model family: logistic 0.12 s; RBF-SVM 11.82 s; random forest 9.56 s; MLP 0 s. Table runtimes are seed-level fixed-fit time.</p>
-  <p class="small">Quantum full-depth-search cost: amplitude 306.91 s; dense angle 329.49 s; re-uploading 504.12 s; 8-qubit angle 539.66 s.</p>
+  <p class="small"><b>Runtime:</b> RBF-SVM 0.29 s fit; random forest 0.53 s; MLP 8.22 s; amplitude 53.97 s; re-uploading 31.80 s; dense angle 67.79 s; 8-qubit angle 96.28 s.</p>
+  <p class="small">Validation selection cost, once per model family: logistic 0.09 s; RBF-SVM 6.41 s; random forest 5.82 s; MLP 0 s. Table runtimes are seed-level fixed-fit time.</p>
+  <p class="small">Quantum full-depth-search cost: amplitude 386.21 s; dense angle 342.13 s; re-uploading 414.32 s; 8-qubit angle 489.45 s.</p>
   <div class="footer">Test metrics recomputed from 42 saved probability arrays / Page 3 of 4</div>
 </section>
 <section class="page">
@@ -89,6 +89,8 @@ th { background:#eee9de; }
   <p>The 8-qubit angle circuit is the strongest quantum model and reaches 86.08% ROC-AUC. Preserving features as separate wires appears more effective than compressing eight features into four amplitude amplitudes.</p>
   <h2>What did not</h2>
   <p>Amplitude encoding pays heavy state-preparation cost. Re-uploading underfits or trains poorly across seeds. Larger circuit depth is not itself a useful complexity measure.</p>
+  <h2>Controlled feature ablation</h2>
+  <p>Holding the split, RBF-SVM kernel, C/gamma grid, seeds, threshold, and test set fixed: 11 features gave 91.10% Macro F1 and 97.76% ROC-AUC; the training-selected 8 features gave 85.48% Macro F1 and 94.99% ROC-AUC. The 5.62-point decrease is associated with feature removal, not a circuit or encoding change.</p>
   <h2>Team and AI use</h2>
   <p>Ahmed Hassan owns data preparation and classical baselines. Ziad Adel and Ahmed Seif implement quantum circuits. Omar Karim and Ahmed Hassan produce evaluation, figures, report, slides, and verification.</p>
   <p>Gemini and agentic coding assistants generated boilerplate, debugging, plots, report language, and verification. Humans and automated tests reviewed every metric, and all predictions were recomputed from raw probability arrays.</p>
